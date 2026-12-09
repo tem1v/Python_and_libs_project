@@ -1,4 +1,103 @@
 # BuildPrice Monitor
 
-Мониторинг и сравнение цен строительных материалов на российском рынке на основе Web Scraping.
-Техническое задание: `docs/TZ_BuildPrice_Monitor.docx`.
+Веб-сервис мониторинга и сравнения цен на строительные материалы в интернет-магазинах РФ.
+Итоговый проект № 2 по дисциплине «Язык Python и его библиотеки».
+
+**Стек:** Python 3.11+ · Django 4.2 · PostgreSQL (prod) / SQLite (dev) · BeautifulSoup4, Scrapy, Selenium ·
+pandas, NumPy · Matplotlib, Seaborn · pytest, pytest-django, unittest · Docker, docker-compose · Bootstrap 5.
+
+## Быстрый старт (Docker)
+
+```bash
+cp .env.example .env          # при необходимости поменять пароли
+docker compose up -d --build  # web + PostgreSQL
+```
+
+Откройте http://localhost:8000. При старте контейнер применяет миграции, создаёт суперпользователя
+из `DJANGO_SUPERUSER_*` и (если `SEED_DEMO=1`) загружает демо-данные.
+
+Админка: http://localhost:8000/admin/ (по умолчанию `admin` / `admin` из `.env.example`).
+
+## Локальный запуск (venv)
+
+```bash
+python3 -m venv venv
+source venv/bin/activate         # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env             # DATABASE_URL пустой → SQLite
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py seed_demo       # демо-магазины + синтетическая история цен
+python manage.py runserver
+```
+
+Для PostgreSQL укажите в `.env`:
+`DATABASE_URL=postgres://buildprice:buildprice@localhost:5432/buildprice`
+(можно поднять только БД: `docker compose up -d db`).
+
+## Тесты
+
+```bash
+python -m pytest                     # все тесты (pytest + pytest-django)
+python -m pytest -m "not slow"       # без запуска Scrapy-подпроцесса
+python -m unittest tests.test_units  # unittest-тесты
+```
+
+CI (GitHub Actions) прогоняет тесты на PostgreSQL и smoke-тест `docker compose` на каждый push/PR.
+
+## Парсинг
+
+```bash
+python manage.py run_scrapers                       # все парсеры из SCRAPER_ENABLED_PARSERS
+python manage.py run_scrapers --parser demo_bs4     # один парсер
+```
+
+Администратор также может запустить сбор со страницы **Парсинг** (`/scraper/logs/`) или
+действием «Запустить парсинг» в админке магазинов. Сбор идёт в фоновом потоке, не блокируя HTTP-запрос.
+Результаты и ошибки каждого запуска пишутся в `ScrapingLog`.
+
+| Ключ | Инструмент | Источник |
+|------|------------|----------|
+| `demo_bs4` | requests + BeautifulSoup4 | `scraper/fixtures/demo_store_a.html` |
+| `demo_scrapy` | Scrapy Spider (в подпроцессе) | `scraper/fixtures/demo_store_b.html` |
+| `demo_selenium` | Selenium (headless Chrome) | `scraper/fixtures/demo_store_c.html` (JS-рендеринг) |
+
+Демо-источники — сохранённые HTML-страницы вымышленных магазинов, чтобы сквозной сценарий и тесты
+работали без интернета. **Реальные магазины** добавляются так:
+
+1. Создать класс в `scraper/parsers/` (наследник `BaseParser`, `ScrapyParser` или `SeleniumParser`),
+   указать `key`, `store_name`, `website`, `start_urls` и реализовать `parse()`.
+2. Зарегистрировать его в `scraper/parsers/__init__.py` (`REGISTRY`).
+3. Добавить ключ в `SCRAPER_ENABLED_PARSERS`.
+
+Парсер возвращает только словари единого формата (ТЗ, п. 4.4) — валидацию, сопоставление товаров
+и запись в БД выполняет `scraper/services.py`. Соблюдайте robots.txt и `SCRAPER_REQUEST_DELAY`.
+
+## Структура
+
+```
+config/      настройки Django (через переменные окружения)
+accounts/    регистрация, вход, личный кабинет; роли User / Admin (is_staff)
+catalog/     Category, Product, Store, StoreProduct, PriceHistory; каталог, карточка, сравнение
+scraper/     парсеры, Scrapy-проект, сервисный слой сохранения, ScrapingLog, команды
+analytics/   расчёты pandas/NumPy, графики Matplotlib/Seaborn
+favorites/   избранное пользователя
+templates/   минимальные Django-шаблоны на Bootstrap 5
+tests/       pytest + unittest
+docs/        ТЗ, архитектура, схема БД
+```
+
+Подробнее: [docs/architecture.md](docs/architecture.md).
+
+## Деплой
+
+* **Render** — `render.yaml` (Blueprint: web-сервис из Dockerfile + PostgreSQL).
+* **PythonAnywhere** — `pip install -r requirements.txt`, WSGI указывает на `config.wsgi`,
+  переменные окружения из `.env.example`, `python manage.py migrate && python manage.py collectstatic`.
+
+Перед деплоем проверьте актуальные ограничения бесплатного тарифа (Docker, PostgreSQL, фоновые процессы).
+
+## Git
+
+Ветки: `main` — стабильная версия, `frontend`, `infrastructure`, `scraping` — работа участников.
+Изменения вливаются в `main` через Pull Request. Секреты (`.env`) в репозиторий не коммитятся.

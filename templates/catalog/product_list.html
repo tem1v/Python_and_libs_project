@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Каталог — BuildPrice Monitor{% endblock %}
+{% block content %}
+<h1 class="h3">Каталог</h1>
+<form class="row g-2 mb-3" method="get">
+  <div class="col-md-4"><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Поиск"></div>
+  <div class="col-md-3">
+    <select class="form-select" name="category">
+      <option value="">Все категории</option>
+      {% for c in nav_categories %}<option value="{{ c.slug }}" {% if c.slug == category %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select class="form-select" name="manufacturer">
+      <option value="">Производитель</option>
+      {% for m in manufacturers %}<option {% if m == manufacturer %}selected{% endif %}>{{ m }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <select class="form-select" name="sort">
+      <option value="name" {% if sort == "name" %}selected{% endif %}>Название А–Я</option>
+      <option value="-name" {% if sort == "-name" %}selected{% endif %}>Название Я–А</option>
+      <option value="price" {% if sort == "price" %}selected{% endif %}>Сначала дешевле</option>
+      <option value="-price" {% if sort == "-price" %}selected{% endif %}>Сначала дороже</option>
+    </select>
+  </div>
+  <div class="col-md-1"><button class="btn btn-primary w-100">OK</button></div>
+</form>
+
+<table class="table">
+  <tr><th>Товар</th><th>Категория</th><th>Производитель</th><th>Фасовка</th><th>Цена от</th><th>Магазинов</th></tr>
+  {% for p in products %}
+    <tr>
+      <td><a href="{{ p.get_absolute_url }}">{{ p.name }}</a></td>
+      <td>{{ p.category }}</td>
+      <td>{{ p.manufacturer }}</td>
+      <td>{{ p.unit }}</td>
+      <td>{% if p.min_price %}{{ p.min_price }} ₽{% else %}—{% endif %}</td>
+      <td>{{ p.offers_count }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">Ничего не найдено</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

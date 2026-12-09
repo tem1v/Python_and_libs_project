@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Лесоторг (демо)</title></head><body>
+<!-- Dynamic demo page: items are rendered by JavaScript, needs Selenium. Not a real store. -->
+<div id="app"></div>
+<script>
+const items = [
+  {name: "Доска обрезная 50x150x6000", brand: "ЛесПром", unit: "1 шт", price: "916.7", href: "/item/7"},
+  {name: "Брус 100x100x6000", brand: "ЛесПром", unit: "1 шт", price: "1493.5", href: "/item/8"},
+  {name: "Фанера ФК 1525x1525 10 мм", brand: "ФанерТорг", unit: "1 лист", price: "1328.7", href: "/item/9"},
+];
+const app = document.getElementById("app");
+for (const it of items) {
+  const el = document.createElement("div");
+  el.className = "item"; el.dataset.ready = "1";
+  el.dataset.name = it.name; el.dataset.brand = it.brand; el.dataset.unit = it.unit;
+  el.dataset.price = it.price; el.dataset.href = it.href;
+  el.textContent = `${it.name} — ${it.price} ₽`;
+  app.appendChild(el);
+}
+</script></body></html>

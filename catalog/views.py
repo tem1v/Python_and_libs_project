@@ -1,0 +1,125 @@
+import csv
+from datetime import timedelta
+
+from django.db.models import Count, Max, Min, Q
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+
+from analytics import charts, services as stats
+
+from .matching import normalize_name
+from .models import Category, PriceHistory, Product, StoreProduct
+
+SORT_OPTIONS = {
+    "name": "name",
+    "-name": "-name",
+    "price": "min_price",
+    "-price": "-min_price",
+}
+
+
+def home(request):
+    latest = (
+        StoreProduct.objects.select_related("product", "store")
+        .order_by("-last_updated")[:8]
+    )
+    return render(
+        request,
+        "catalog/home.html",
+        {"latest_offers": latest, "categories": Category.objects.annotate(n=Count("products"))},
+    )
+
+
+def product_list(request):
+    qs = Product.objects.select_related("category").annotate(
+        min_price=Min("offers__current_price"),
+        max_price=Max("offers__current_price"),
+        offers_count=Count("offers"),
+    )
+    q = request.GET.get("q", "").strip()
+    category = request.GET.get("category", "")
+    manufacturer = request.GET.get("manufacturer", "")
+    sort = request.GET.get("sort", "name")
+
+    if q:
+        # match_key is lower-cased in Python, so search is case-insensitive
+        # for Cyrillic even on SQLite (where LIKE only folds ASCII)
+        qs = qs.filter(
+            Q(name__icontains=q) | Q(manufacturer__icontains=q) | Q(match_key__contains=normalize_name(q))
+        )
+    if category:
+        qs = qs.filter(category__slug=category)
+    if manufacturer:
+        qs = qs.filter(manufacturer__iexact=manufacturer)
+    qs = qs.order_by(SORT_OPTIONS.get(sort, "name"), "pk")
+
+    manufacturers = (
+        Product.objects.exclude(manufacturer="")
+        .values_list("manufacturer", flat=True)
+        .distinct()
+        .order_by("manufacturer")
+    )
+    return render(
+        request,
+        "catalog/product_list.html",
+        {
+            "products": qs,
+            "q": q,
+            "category": category,
+            "manufacturer": manufacturer,
+            "sort": sort,
+            "manufacturers": manufacturers,
+        },
+    )
+
+
+def product_detail(request, pk):
+    product = get_object_or_404(Product.objects.select_related("category"), pk=pk)
+    offers = list(product.offers.select_related("store").order_by("current_price"))
+    summary = stats.offer_summary([o.current_price for o in offers])
+
+    try:
+        days = max(1, min(int(request.GET.get("days", 30)), 3650))
+    except ValueError:
+        days = 30
+    since = timezone.now() - timedelta(days=days)
+    history = PriceHistory.objects.filter(
+        store_product__product=product, recorded_at__gte=since
+    ).select_related("store_product__store")
+    df = stats.history_dataframe(history)
+
+    is_favorite = (
+        request.user.is_authenticated
+        and request.user.favorites.filter(product=product).exists()
+    )
+    return render(
+        request,
+        "catalog/product_detail.html",
+        {
+            "product": product,
+            "offers": offers,
+            "summary": summary,
+            "days": days,
+            "history_stats": stats.history_stats(df),
+            "history_chart": charts.price_history_chart(df),
+            "stores_chart": charts.store_comparison_chart(offers),
+            "is_favorite": is_favorite,
+        },
+    )
+
+
+def product_history_csv(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="product_{pk}_history.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["store", "price", "recorded_at", "url"])
+    rows = PriceHistory.objects.filter(store_product__product=product).select_related(
+        "store_product__store"
+    ).order_by("recorded_at")
+    for row in rows:
+        writer.writerow(
+            [row.store_product.store.name, row.price, row.recorded_at.isoformat(), row.store_product.url]
+        )
+    return response

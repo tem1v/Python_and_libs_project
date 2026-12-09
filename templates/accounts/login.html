@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Вход — BuildPrice Monitor{% endblock %}
+{% block content %}
+<h1 class="h3">Вход</h1>
+<form method="post" class="col-md-4">
+  {% include "includes/form.html" %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn btn-primary">Войти</button>
+  <a class="btn btn-link" href="{% url 'accounts:signup' %}">Регистрация</a>
+</form>
+{% endblock %}
