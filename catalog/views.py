@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from analytics import charts, services as stats
 
+from .matching import normalize_name
 from .models import Category, PriceHistory, Product, StoreProduct
 
 SORT_OPTIONS = {
@@ -42,7 +43,11 @@ def product_list(request):
     sort = request.GET.get("sort", "name")
 
     if q:
-        qs = qs.filter(Q(name__icontains=q) | Q(manufacturer__icontains=q))
+        # match_key is lower-cased in Python, so search is case-insensitive
+        # for Cyrillic even on SQLite (where LIKE only folds ASCII)
+        qs = qs.filter(
+            Q(name__icontains=q) | Q(manufacturer__icontains=q) | Q(match_key__contains=normalize_name(q))
+        )
     if category:
         qs = qs.filter(category__slug=category)
     if manufacturer:
