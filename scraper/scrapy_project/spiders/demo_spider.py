@@ -1,4 +1,4 @@
-"""Scrapy spider for the demo store "МаксиДом-Строй (демо)".
+"""Scrapy spider for the demo store "СтройМаркет (демо)".
 
 Run standalone:
     scrapy runspider scraper/scrapy_project/spiders/demo_spider.py \

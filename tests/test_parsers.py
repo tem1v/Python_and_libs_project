@@ -101,3 +101,28 @@ def test_scrapy_spider_on_fixture():
     offers = get_parser("demo_scrapy").run()
     assert len(offers) == 16
     assert any(o.name == "Цемент М500 Д0" and o.unit == "мешок 25 кг" for o in offers)
+
+
+def test_maxidom_parser_on_saved_fragment():
+    from pathlib import Path
+
+    from scraper.parsers.maxidom import MaxidomParser
+
+    html = (Path(__file__).parent / "fixtures" / "maxidom_listing.html").read_text(encoding="utf-8")
+    items = MaxidomParser().parse(html, "https://www.maxidom.ru/catalog/x/")
+    assert len(items) == 2
+    first, second = items
+    assert first["price"] == "490" and first["unit"] == "25 кг" and first["manufacturer"] == "KESTO"
+    assert first["url"] == "https://www.maxidom.ru/catalog/smesi-montazhnye/1001540314/"
+    assert first["in_stock"] and not second["in_stock"]
+    assert second["unit"] == "1 шт"
+
+
+def test_maxidom_start_urls_from_env(monkeypatch):
+    from scraper.parsers.maxidom import MaxidomParser
+
+    monkeypatch.setenv("MAXIDOM_CATEGORIES", "kirpich, gipsokarton")
+    assert MaxidomParser().get_start_urls() == [
+        "https://www.maxidom.ru/catalog/kirpich/",
+        "https://www.maxidom.ru/catalog/gipsokarton/",
+    ]
