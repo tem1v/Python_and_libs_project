@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Парсинг — BuildPrice Monitor{% endblock %}
+{% block content %}
+<h1 class="h3">Журнал парсинга</h1>
+<form method="post" action="{% url 'scraper:run' %}" class="mb-3">{% csrf_token %}
+  {% for p in parsers %}
+    <label class="me-2"><input type="checkbox" name="parser" value="{{ p }}"> {{ p }}</label>
+  {% endfor %}
+  <button class="btn btn-primary btn-sm" {% if running %}disabled{% endif %}>
+    {% if running %}Выполняется…{% else %}Запустить сбор{% endif %}
+  </button>
+  <small class="text-muted">Без отметок — все включённые парсеры</small>
+</form>
+<table class="table table-sm">
+  <tr><th>Начало</th><th>Парсер</th><th>Магазин</th><th>Статус</th><th>Найдено</th><th>Сохранено</th><th>Ошибок</th><th>Сообщение</th></tr>
+  {% for log in logs %}
+    <tr>
+      <td>{{ log.started_at|date:"d.m.Y H:i:s" }}</td>
+      <td>{{ log.parser_key }}</td>
+      <td>{{ log.store|default:"—" }}</td>
+      <td>{{ log.get_status_display }}</td>
+      <td>{{ log.items_found }}</td>
+      <td>{{ log.items_saved }}</td>
+      <td>{{ log.errors_count }}</td>
+      <td><pre class="small mb-0">{{ log.message|truncatechars:300 }}</pre></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8">Запусков ещё не было</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

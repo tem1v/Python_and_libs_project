@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Аналитика — BuildPrice Monitor{% endblock %}
+{% block content %}
+<h1 class="h3">Аналитика</h1>
+
+<h2 class="h5">Цены по категориям</h2>
+<table class="table table-sm">
+  <tr><th>Категория</th><th>Предложений</th><th>Мин</th><th>Макс</th><th>Средняя</th><th>Медиана</th></tr>
+  {% for row in category_stats %}
+    <tr><td>{{ row.category }}</td><td>{{ row.count }}</td><td>{{ row.min }}</td><td>{{ row.max }}</td><td>{{ row.mean }}</td><td>{{ row.median }}</td></tr>
+  {% empty %}
+    <tr><td colspan="6">Недостаточно данных</td></tr>
+  {% endfor %}
+</table>
+{% if distribution_chart %}<div class="chart"><img src="data:image/png;base64,{{ distribution_chart }}" alt="Распределение по категориям"></div>{% endif %}
+{% if histogram %}<div class="chart"><img src="data:image/png;base64,{{ histogram }}" alt="Гистограмма цен"></div>{% endif %}
+
+<h2 class="h5 mt-4">Наибольшее изменение цены</h2>
+<table class="table table-sm">
+  <tr><th>Товар</th><th>Магазин</th><th>Было</th><th>Стало</th><th>ΔP, %</th></tr>
+  {% for m in top_movers %}
+    <tr>
+      <td><a href="{% url 'catalog:product_detail' m.product_id %}">{{ m.product }}</a></td>
+      <td>{{ m.store }}</td><td>{{ m.first }}</td><td>{{ m.last }}</td><td>{{ m.change_pct }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">Нет истории цен</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

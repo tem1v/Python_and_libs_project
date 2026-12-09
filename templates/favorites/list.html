@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Избранное — BuildPrice Monitor{% endblock %}
+{% block content %}
+<h1 class="h3">Избранное</h1>
+<table class="table">
+  <tr><th>Товар</th><th>Категория</th><th>Цена от</th><th></th></tr>
+  {% for f in favorites %}
+    <tr>
+      <td><a href="{{ f.product.get_absolute_url }}">{{ f.product }}</a></td>
+      <td>{{ f.product.category }}</td>
+      <td>{% if f.min_price %}{{ f.min_price }} ₽{% else %}—{% endif %}</td>
+      <td>
+        <form method="post" action="{% url 'favorites:remove' f.product_id %}">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-danger">Удалить</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">Список пуст</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

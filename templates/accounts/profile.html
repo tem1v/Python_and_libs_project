@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Профиль — BuildPrice Monitor{% endblock %}
+{% block content %}
+<h1 class="h3">Личный кабинет</h1>
+<p>Логин: {{ user.username }}<br>Email: {{ user.email|default:"—" }}<br>Роль: {% if user.is_staff %}Admin{% else %}User{% endif %}</p>
+<h2 class="h5">Избранное</h2>
+<ul>
+  {% for f in favorites %}<li><a href="{{ f.product.get_absolute_url }}">{{ f.product }}</a></li>{% empty %}<li>Пусто</li>{% endfor %}
+</ul>
+<a href="{% url 'favorites:list' %}">Всё избранное</a>
+{% endblock %}
