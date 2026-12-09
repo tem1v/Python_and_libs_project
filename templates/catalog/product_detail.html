@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — BuildPrice Monitor{% endblock %}
+{% block content %}
+<h1 class="h3">{{ product.name }}</h1>
+<p>
+  Категория: {{ product.category }} · Производитель: {{ product.manufacturer|default:"—" }} · Фасовка: {{ product.unit|default:"—" }}
+  {% if not product.is_verified %}<span class="badge text-bg-warning">сопоставление не проверено</span>{% endif %}
+</p>
+{% if product.specifications %}
+<ul>{% for k, v in product.specifications.items %}<li>{{ k }}: {{ v }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if user.is_authenticated %}
+  {% if is_favorite %}
+    <form method="post" action="{% url 'favorites:remove' product.pk %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button class="btn btn-outline-secondary btn-sm">Убрать из избранного</button>
+    </form>
+  {% else %}
+    <form method="post" action="{% url 'favorites:add' product.pk %}">{% csrf_token %}
+      <button class="btn btn-outline-primary btn-sm">В избранное</button>
+    </form>
+  {% endif %}
+{% endif %}
+
+<h2 class="h5 mt-4">Предложения магазинов</h2>
+<table class="table">
+  <tr><th>Магазин</th><th>Цена</th><th>Фасовка</th><th>Наличие</th><th>Обновлено</th><th></th></tr>
+  {% for o in offers %}
+    <tr class="{% if o.current_price == summary.min %}table-success offer-best{% endif %}">
+      <td>{{ o.store }}</td>
+      <td>{{ o.current_price }} ₽</td>
+      <td>{{ product.unit }}</td>
+      <td>{{ o.in_stock|yesno:"да,нет" }}</td>
+      <td>{{ o.last_updated|date:"d.m.Y H:i" }}</td>
+      <td><a href="{{ o.url }}" target="_blank" rel="noopener">в магазин</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">Нет предложений</td></tr>
+  {% endfor %}
+</table>
+{% if summary.count %}
+<p>Мин: {{ summary.min }} ₽ · Макс: {{ summary.max }} ₽ · Средняя: {{ summary.mean }} ₽ · Медиана: {{ summary.median }} ₽ · Разница: {{ summary.spread }} ₽ ({{ summary.spread_pct|default:0 }}%)</p>
+{% endif %}
+{% if stores_chart %}<div class="chart"><img src="data:image/png;base64,{{ stores_chart }}" alt="Сравнение магазинов"></div>{% endif %}
+
+<h2 class="h5 mt-4">История цен</h2>
+<form method="get" class="d-flex gap-2 mb-2">
+  <select class="form-select w-auto" name="days">
+    <option value="7" {% if days == 7 %}selected{% endif %}>7 дней</option>
+    <option value="30" {% if days == 30 %}selected{% endif %}>30 дней</option>
+    <option value="90" {% if days == 90 %}selected{% endif %}>90 дней</option>
+    <option value="365" {% if days == 365 %}selected{% endif %}>год</option>
+  </select>
+  <button class="btn btn-secondary btn-sm">Показать</button>
+  <a class="btn btn-link btn-sm" href="{% url 'catalog:product_history_csv' product.pk %}">Экспорт CSV</a>
+</form>
+{% if history_stats %}
+<p>За период: мин {{ history_stats.min }} ₽ · макс {{ history_stats.max }} ₽ · изменение {{ history_stats.change_pct|default:"—" }}%</p>
+{% endif %}
+{% if history_chart %}
+  <div class="chart"><img src="data:image/png;base64,{{ history_chart }}" alt="Динамика цены"></div>
+{% else %}
+  <p>Нет данных за выбранный период.</p>
+{% endif %}
+{% endblock %}

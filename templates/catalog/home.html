@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>BuildPrice Monitor</h1>
+<p>Мониторинг и сравнение цен на строительные материалы в интернет-магазинах РФ.</p>
+{% include "includes/search_form.html" %}
+
+<h2 class="h5">Категории</h2>
+<ul>
+  {% for c in categories %}
+    <li><a href="{{ c.get_absolute_url }}">{{ c.name }}</a> ({{ c.n }})</li>
+  {% endfor %}
+</ul>
+
+<h2 class="h5">Последние обновления</h2>
+<table class="table table-sm">
+  <tr><th>Товар</th><th>Магазин</th><th>Цена</th><th>Обновлено</th></tr>
+  {% for o in latest_offers %}
+    <tr>
+      <td><a href="{{ o.product.get_absolute_url }}">{{ o.product }}</a></td>
+      <td>{{ o.store }}</td>
+      <td>{{ o.current_price }} ₽</td>
+      <td>{{ o.last_updated|date:"d.m.Y H:i" }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">Данных пока нет</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
