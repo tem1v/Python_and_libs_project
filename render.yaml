@@ -1,0 +1,29 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Free plan limits change over time — check before deploying (ТЗ, п. 10).
+databases:
+  - name: buildprice-db
+    plan: free
+    databaseName: buildprice
+    user: buildprice
+
+services:
+  - type: web
+    name: buildprice-monitor
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: buildprice-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: SEED_DEMO
+        value: "1"
