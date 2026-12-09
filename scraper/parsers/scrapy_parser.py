@@ -51,8 +51,8 @@ class ScrapyParser(BaseParser):
 
 class DemoScrapyParser(ScrapyParser):
     key = "demo_scrapy"
-    store_name = "МаксиДом-Строй (демо)"
-    website = "https://maxidom-stroy-demo.example"
+    store_name = "СтройМаркет (демо)"
+    website = "https://stroymarket-demo.example"
     spider_file = "demo_spider.py"
 
     def get_start_urls(self):
