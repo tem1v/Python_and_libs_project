@@ -16,6 +16,19 @@ def percent_change(p1, p2) -> float | None:
     return round((p2 - p1) / p1 * 100, 2)
 
 
+def price_per_unit(price, quantity) -> float | None:
+    """Цена за базовую единицу (кг, л, шт). quantity — число в базовых единицах."""
+    if price is None or quantity is None:
+        return None
+    try:
+        qty = float(quantity)
+        if qty <= 0:
+            return None
+        return round(float(price) / qty, 2)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+
+
 def offer_summary(prices: Iterable) -> dict:
     """min / max / mean / median / spread for a list of current prices."""
     arr = np.array([float(p) for p in prices], dtype=float)
@@ -113,6 +126,22 @@ def top_movers(history_qs, limit: int = 10) -> list[dict]:
     agg["change_pct"] = ((agg["last"] - agg["first"]) / agg["first"] * 100).round(2)
     agg = agg.reindex(agg["change_pct"].abs().sort_values(ascending=False).index)
     return agg.head(limit).reset_index().to_dict("records")
+
+
+def dashboard_summary(df: pd.DataFrame) -> dict:
+    """Сводные показатели для дашборда аналитики."""
+    if df is None or df.empty:
+        return {"offers": 0, "products": 0, "categories": 0, "stores": 0}
+    return {
+        "offers": int(len(df)),
+        "products": int(df["product"].nunique()),
+        "categories": int(df["category"].nunique()),
+        "stores": int(df["store"].nunique()),
+        "min_price": round(float(df["price"].min()), 2),
+        "max_price": round(float(df["price"].max()), 2),
+        "mean_price": round(float(df["price"].mean()), 2),
+        "median_price": round(float(df["price"].median()), 2),
+    }
 
 
 def to_decimal(value) -> Decimal:

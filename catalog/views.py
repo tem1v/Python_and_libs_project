@@ -1,6 +1,7 @@
 import csv
 from datetime import timedelta
 
+from django.core.paginator import Paginator
 from django.db.models import Count, Max, Min, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
@@ -18,6 +19,8 @@ SORT_OPTIONS = {
     "-price": "-min_price",
 }
 
+PER_PAGE = 12
+
 
 def home(request):
     latest = (
@@ -27,7 +30,16 @@ def home(request):
     return render(
         request,
         "catalog/home.html",
-        {"latest_offers": latest, "categories": Category.objects.annotate(n=Count("products"))},
+        {
+            "latest_offers": latest,
+            "categories": Category.objects.annotate(n=Count("products")),
+            "stats": {
+                "products": Product.objects.count(),
+                "offers": StoreProduct.objects.count(),
+                "stores": StoreProduct.objects.values("store").distinct().count(),
+                "categories": Category.objects.count(),
+            },
+        },
     )
 
 
@@ -60,16 +72,26 @@ def product_list(request):
         .distinct()
         .order_by("manufacturer")
     )
+
+    paginator = Paginator(qs, PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    params = request.GET.copy()
+    params.pop("page", None)
+
     return render(
         request,
         "catalog/product_list.html",
         {
-            "products": qs,
+            "products": page_obj,
+            "page_obj": page_obj,
+            "total": paginator.count,
             "q": q,
             "category": category,
             "manufacturer": manufacturer,
             "sort": sort,
             "manufacturers": manufacturers,
+            "querystring": params.urlencode(),
         },
     )
 
@@ -78,6 +100,11 @@ def product_detail(request, pk):
     product = get_object_or_404(Product.objects.select_related("category"), pk=pk)
     offers = list(product.offers.select_related("store").order_by("current_price"))
     summary = stats.offer_summary([o.current_price for o in offers])
+
+    qty, base_unit = product.unit_quantity
+    for offer in offers:
+        offer.price_per_unit = stats.price_per_unit(offer.current_price, qty)
+        offer.base_unit = base_unit if qty is not None else ""
 
     try:
         days = max(1, min(int(request.GET.get("days", 30)), 3650))
@@ -105,6 +132,7 @@ def product_detail(request, pk):
             "history_chart": charts.price_history_chart(df),
             "stores_chart": charts.store_comparison_chart(offers),
             "is_favorite": is_favorite,
+            "base_unit": base_unit if qty is not None else "",
         },
     )
 

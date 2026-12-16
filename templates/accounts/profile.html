@@ -1,11 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Профиль — BuildPrice Monitor{% endblock %}
 {% block content %}
-<h1 class="h3">Личный кабинет</h1>
-<p>Логин: {{ user.username }}<br>Email: {{ user.email|default:"—" }}<br>Роль: {% if user.is_staff %}Admin{% else %}User{% endif %}</p>
-<h2 class="h5">Избранное</h2>
-<ul>
-  {% for f in favorites %}<li><a href="{{ f.product.get_absolute_url }}">{{ f.product }}</a></li>{% empty %}<li>Пусто</li>{% endfor %}
-</ul>
-<a href="{% url 'favorites:list' %}">Всё избранное</a>
+<h1 class="h3 mb-3">Личный кабинет</h1>
+
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="h5">Данные аккаунта</h2>
+        <dl class="mb-0">
+          <dt class="text-muted small">Логин</dt>
+          <dd>{{ user.username }}</dd>
+          <dt class="text-muted small">Email</dt>
+          <dd>{{ user.email|default:"—" }}</dd>
+          <dt class="text-muted small">Роль</dt>
+          <dd class="mb-0">{% if user.is_staff %}Администратор{% else %}Пользователь{% endif %}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h5 mb-0">Избранное</h2>
+          <a class="small text-decoration-none" href="{% url 'favorites:list' %}">Все товары</a>
+        </div>
+        {% if favorites %}
+          <ul class="list-group list-group-flush">
+            {% for f in favorites %}
+              <li class="list-group-item px-0">
+                <a class="text-decoration-none" href="{{ f.product.get_absolute_url }}">{{ f.product }}</a>
+                <div class="small text-muted">{{ f.product.category }}</div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted mb-0">Список пуст. Добавляйте товары из каталога, чтобы следить за ценами.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

@@ -1,4 +1,5 @@
-<form class="d-flex gap-2 mb-3" method="get" action="{% url 'catalog:product_list' %}">
-  <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Поиск материала">
+<form class="d-flex gap-2" method="get" action="{% url 'catalog:product_list' %}" role="search">
+  <label class="visually-hidden" for="global-search">Поиск материала</label>
+  <input class="form-control" id="global-search" type="search" name="q" value="{{ q|default:'' }}" placeholder="Например: цемент М500, фанера, утеплитель">
   <button class="btn btn-primary">Найти</button>
 </form>

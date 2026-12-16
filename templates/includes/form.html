@@ -1,9 +1,14 @@
 {% csrf_token %}
-{{ form.non_field_errors }}
+{% if form.non_field_errors %}
+  <div class="alert alert-danger py-2">
+    {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+  </div>
+{% endif %}
 {% for field in form %}
   <div class="mb-3">
     <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-    <input class="form-control" type="{{ field.field.widget.input_type }}" name="{{ field.html_name }}" id="{{ field.id_for_label }}" value="{{ field.value|default_if_none:'' }}">
-    {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    <input class="form-control{% if field.errors %} is-invalid{% endif %}" type="{{ field.field.widget.input_type|default:'text' }}" name="{{ field.html_name }}" id="{{ field.id_for_label }}" value="{{ field.value|default_if_none:'' }}" {% if field.field.required %}required{% endif %}>
+    {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+    {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
   </div>
 {% endfor %}

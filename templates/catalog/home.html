@@ -1,28 +1,79 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>BuildPrice Monitor</h1>
-<p>Мониторинг и сравнение цен на строительные материалы в интернет-магазинах РФ.</p>
-{% include "includes/search_form.html" %}
+<section class="hero p-4 p-md-5 mb-4 rounded-3">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-8">
+      <p class="text-uppercase small text-muted mb-1">Сервис мониторинга цен</p>
+      <h1 class="display-6 fw-semibold mb-2">Стройматериалы — по честной цене</h1>
+      <p class="mb-3 text-secondary">Собираем предложения магазинов, показываем историю цен и помогаем выбрать выгодный вариант.</p>
+      {% include "includes/search_form.html" %}
+    </div>
+    <div class="col-lg-4">
+      <div class="row g-2 text-center">
+        <div class="col-6">
+          <div class="stat-card">
+            <div class="stat-value">{{ stats.products }}</div>
+            <div class="stat-label">товаров</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="stat-card">
+            <div class="stat-value">{{ stats.offers }}</div>
+            <div class="stat-label">предложений</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="stat-card">
+            <div class="stat-value">{{ stats.stores }}</div>
+            <div class="stat-label">магазинов</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="stat-card">
+            <div class="stat-value">{{ stats.categories }}</div>
+            <div class="stat-label">категорий</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-<h2 class="h5">Категории</h2>
-<ul>
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="h5 mb-0">Категории</h2>
+  <a class="small text-decoration-none" href="{% url 'catalog:product_list' %}">Весь каталог →</a>
+</div>
+<div class="row g-3 mb-4">
   {% for c in categories %}
-    <li><a href="{{ c.get_absolute_url }}">{{ c.name }}</a> ({{ c.n }})</li>
-  {% endfor %}
-</ul>
-
-<h2 class="h5">Последние обновления</h2>
-<table class="table table-sm">
-  <tr><th>Товар</th><th>Магазин</th><th>Цена</th><th>Обновлено</th></tr>
-  {% for o in latest_offers %}
-    <tr>
-      <td><a href="{{ o.product.get_absolute_url }}">{{ o.product }}</a></td>
-      <td>{{ o.store }}</td>
-      <td>{{ o.current_price }} ₽</td>
-      <td>{{ o.last_updated|date:"d.m.Y H:i" }}</td>
-    </tr>
+    <div class="col-6 col-md-4 col-lg-3">
+      <a class="category-card d-block p-3 rounded-3 h-100 text-decoration-none" href="{{ c.get_absolute_url }}">
+        <div class="fw-semibold text-dark">{{ c.name }}</div>
+        <div class="small text-muted">{{ c.n }} товар(ов)</div>
+      </a>
+    </div>
   {% empty %}
-    <tr><td colspan="4">Данных пока нет</td></tr>
+    <div class="col-12"><p class="text-muted mb-0">Категории пока не добавлены.</p></div>
   {% endfor %}
-</table>
+</div>
+
+<h2 class="h5">Последние обновления цен</h2>
+<div class="table-responsive">
+  <table class="table table-sm align-middle">
+    <thead>
+      <tr><th>Товар</th><th>Магазин</th><th class="text-end">Цена</th><th>Обновлено</th></tr>
+    </thead>
+    <tbody>
+      {% for o in latest_offers %}
+        <tr>
+          <td><a href="{{ o.product.get_absolute_url }}" class="text-decoration-none">{{ o.product }}</a></td>
+          <td>{{ o.store }}</td>
+          <td class="text-end text-nowrap">{{ o.current_price }} ₽</td>
+          <td class="text-muted small text-nowrap">{{ o.last_updated|date:"d.m.Y H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-muted">Данных пока нет. Запустите парсер или загрузите демо-данные.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

@@ -17,5 +17,6 @@ def dashboard(request):
             "top_movers": services.top_movers(history),
             "distribution_chart": charts.category_distribution_chart(df),
             "histogram": charts.price_histogram(df),
+            "summary": services.dashboard_summary(df),
         },
     )

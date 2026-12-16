@@ -1,3 +1,79 @@
-/* Project styles. Kept minimal on purpose — frontend will extend. */
-.offer-best { font-weight: 600; }
-.chart img { max-width: 100%; height: auto; }
+/* BuildPrice Monitor — базовые стили интерфейса */
+:root {
+  --bp-accent: #1f7a4d;
+  --bp-accent-soft: #eaf5ef;
+  --bp-surface: #ffffff;
+  --bp-muted: #6c757d;
+}
+
+body {
+  background: #f7f8fa;
+}
+
+.hero {
+  background: linear-gradient(135deg, #eef7f2 0%, #f7f8fa 60%, #ffffff 100%);
+  border: 1px solid #e6ece8;
+}
+
+.stat-card,
+.summary-card {
+  background: var(--bp-surface);
+  border: 1px solid #e7e9ec;
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.stat-value,
+.summary-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1f2d26;
+}
+
+.stat-label,
+.summary-label {
+  font-size: 0.85rem;
+  color: var(--bp-muted);
+}
+
+.category-card {
+  background: var(--bp-surface);
+  border: 1px solid #e7e9ec;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.category-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
+}
+
+.offer-best {
+  font-weight: 600;
+}
+
+.chart-card {
+  background: var(--bp-surface);
+  border: 1px solid #e7e9ec;
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.chart img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.spec-item {
+  padding: 0.35rem 0;
+  border-bottom: 1px dashed #edf0f2;
+}
+
+.table > :not(caption) > * > * {
+  vertical-align: middle;
+}
+
+footer {
+  font-size: 0.9rem;
+}

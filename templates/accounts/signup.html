@@ -1,9 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Регистрация — BuildPrice Monitor{% endblock %}
 {% block content %}
-<h1 class="h3">Регистрация</h1>
-<form method="post" class="col-md-4">
-  {% include "includes/form.html" %}
-  <button class="btn btn-primary">Зарегистрироваться</button>
-</form>
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-4">
+    <h1 class="h3 mb-3">Регистрация</h1>
+    <form method="post" class="card card-body">
+      {% include "includes/form.html" %}
+      <div class="d-flex gap-2 align-items-center">
+        <button class="btn btn-primary">Зарегистрироваться</button>
+        <a class="btn btn-link" href="{% url 'accounts:login' %}">Уже есть аккаунт</a>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}
