@@ -126,3 +126,36 @@ def test_maxidom_start_urls_from_env(monkeypatch):
         "https://www.maxidom.ru/catalog/kirpich/",
         "https://www.maxidom.ru/catalog/gipsokarton/",
     ]
+
+
+def test_stroylandia_spider_parses_saved_fragment():
+    from pathlib import Path
+
+    from scrapy.http import HtmlResponse
+
+    from scraper.scrapy_project.spiders.stroylandia_spider import StroylandiaSpider
+
+    body = (Path(__file__).parent / "fixtures" / "stroylandia_listing.html").read_bytes()
+    response = HtmlResponse(url="https://stroylandiya.ru/catalog/sukhie-smesi/", body=body, encoding="utf-8")
+    items = list(StroylandiaSpider().parse(response))
+    assert len(items) == 2  # карточка без data-price пропущена
+    glue = items[0]
+    assert glue["name"] == "Клей для плитки ЦЕРЕЗИТ CM11 25 кг"
+    assert glue["price"] == "684" and glue["unit"] == "25 кг" and glue["manufacturer"] == "TSEREZIT"
+    assert glue["url"] == "https://stroylandiya.ru/products/klei-dlia-plitki-ceresit-cm-11-plus-25kg/"
+    assert glue["specifications"]["Раздел магазина"].endswith("Плиточный клей")
+    assert items[1]["price"] == "418.5"
+
+
+def test_stroylandia_start_urls(monkeypatch):
+    from scraper.parsers.scrapy_parser import StroylandiaParser
+
+    assert StroylandiaParser().get_start_urls()[0] == "https://stroylandiya.ru/catalog/sukhie-smesi/"
+    monkeypatch.setenv("STROYLANDIA_CATEGORIES", "kraski")
+    assert StroylandiaParser().get_start_urls() == ["https://stroylandiya.ru/catalog/kraski/"]
+
+
+def test_spider_obeys_robots_txt():
+    from scraper.scrapy_project.spiders.stroylandia_spider import StroylandiaSpider
+
+    assert StroylandiaSpider.custom_settings["ROBOTSTXT_OBEY"] is True
