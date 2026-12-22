@@ -8,6 +8,11 @@ class ScrapingLog(models.Model):
         PARTIAL = "partial", "С ошибками"
         FAILED = "failed", "Ошибка"
 
+    class Trigger(models.TextChoices):
+        MANUAL = "manual", "Вручную (админ)"
+        SCHEDULE = "schedule", "По расписанию"
+        COMMAND = "command", "Команда manage.py"
+
     store = models.ForeignKey(
         "catalog.Store",
         on_delete=models.SET_NULL,
@@ -17,6 +22,9 @@ class ScrapingLog(models.Model):
         verbose_name="магазин",
     )
     parser_key = models.CharField("парсер", max_length=50)
+    trigger = models.CharField(
+        "кто запустил", max_length=10, choices=Trigger.choices, default=Trigger.COMMAND
+    )
     status = models.CharField(
         "статус", max_length=10, choices=Status.choices, default=Status.RUNNING
     )
