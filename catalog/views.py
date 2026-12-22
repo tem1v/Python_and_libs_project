@@ -3,13 +3,18 @@ from datetime import timedelta
 
 from django.core.paginator import Paginator
 from django.db.models import Count, Max, Min, Q
+from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 from django.utils import timezone
 
 from analytics import charts, services as stats
 
 from .matching import normalize_name
+from .services import merge_products
+from .similarity import find_similar
 from .models import Category, PriceHistory, Product, StoreProduct
 
 SORT_OPTIONS = {
@@ -133,8 +138,23 @@ def product_detail(request, pk):
             "stores_chart": charts.store_comparison_chart(offers),
             "is_favorite": is_favorite,
             "base_unit": base_unit if qty is not None else "",
+            "similar": find_similar(product),
         },
     )
+
+
+@staff_member_required
+@require_POST
+def product_merge(request, pk):
+    """Admin: merge selected similar products into this one."""
+    target = get_object_or_404(Product, pk=pk)
+    ids = [int(i) for i in request.POST.getlist("merge") if i.isdigit()]
+    merged = merge_products(target, Product.objects.filter(pk__in=ids))
+    if merged:
+        messages.success(request, f"Объединено товаров: {merged}. Теперь их предложения сравниваются здесь.")
+    else:
+        messages.warning(request, "Не выбрано ни одного товара для объединения")
+    return redirect(target.get_absolute_url())
 
 
 def product_history_csv(request, pk):
