@@ -159,3 +159,9 @@ def test_spider_obeys_robots_txt():
     from scraper.scrapy_project.spiders.stroylandia_spider import StroylandiaSpider
 
     assert StroylandiaSpider.custom_settings["ROBOTSTXT_OBEY"] is True
+
+
+def test_session_retries_temporary_errors():
+    adapter = DemoBs4Parser().session.get_adapter("https://example.ru")
+    assert adapter.max_retries.total == 3
+    assert 503 in adapter.max_retries.status_forcelist

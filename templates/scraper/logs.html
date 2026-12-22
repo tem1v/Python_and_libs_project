@@ -1,31 +1,80 @@
 {% extends "base.html" %}
 {% block title %}Парсинг — BuildPrice Monitor{% endblock %}
 {% block content %}
-<h1 class="h3">Журнал парсинга</h1>
-<form method="post" action="{% url 'scraper:run' %}" class="mb-3">{% csrf_token %}
-  {% for p in parsers %}
-    <label class="me-2"><input type="checkbox" name="parser" value="{{ p }}"> {{ p }}</label>
-  {% endfor %}
-  <button class="btn btn-primary btn-sm" {% if running %}disabled{% endif %}>
-    {% if running %}Выполняется…{% else %}Запустить сбор{% endif %}
-  </button>
-  <small class="text-muted">Без отметок — все включённые парсеры</small>
+{% if running %}<meta http-equiv="refresh" content="10">{% endif %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Сбор данных</h1>
+    <p class="text-muted mb-0">Запуск парсеров магазинов и журнал результатов.</p>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="summary-card h-100">
+      <div class="summary-label">Состояние</div>
+      <div class="summary-value">
+        {% if running %}<span class="spinner-border spinner-border-sm text-success me-1"></span>Идёт сбор{% else %}Ожидание{% endif %}
+      </div>
+      {% if running %}<div class="small text-muted mt-1">Страница обновляется автоматически</div>{% endif %}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="summary-card h-100">
+      <div class="summary-label">Автосбор</div>
+      <div class="summary-value">{{ schedule|capfirst }}</div>
+      {% if next_run %}<div class="small text-muted mt-1">Следующий: {{ next_run|date:"d.m.Y H:i" }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="summary-card h-100">
+      <div class="summary-label">Последний запуск</div>
+      {% with last=logs.0 %}
+        <div class="summary-value">{% if last %}{{ last.started_at|date:"d.m H:i" }}{% else %}—{% endif %}</div>
+        {% if last %}<div class="small text-muted mt-1">{{ last.parser_key }} · {{ last.get_status_display }}</div>{% endif %}
+      {% endwith %}
+    </div>
+  </div>
+</div>
+
+<form method="post" action="{% url 'scraper:run' %}" class="card mb-4">{% csrf_token %}
+  <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <span class="fw-semibold">Парсеры:</span>
+    {% for p in parsers %}
+      <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="parser" value="{{ p }}">{{ p }}</label>
+    {% endfor %}
+    <button class="btn btn-primary btn-sm ms-auto" {% if running %}disabled{% endif %}>
+      {% if running %}Выполняется…{% else %}Запустить сбор{% endif %}
+    </button>
+    <div class="w-100 small text-muted">Без отметок — все включённые парсеры. Сбор идёт в фоне, страницу можно закрыть.</div>
+  </div>
 </form>
-<table class="table table-sm">
-  <tr><th>Начало</th><th>Парсер</th><th>Магазин</th><th>Статус</th><th>Найдено</th><th>Сохранено</th><th>Ошибок</th><th>Сообщение</th></tr>
-  {% for log in logs %}
-    <tr>
-      <td>{{ log.started_at|date:"d.m.Y H:i:s" }}</td>
-      <td>{{ log.parser_key }}</td>
-      <td>{{ log.store|default:"—" }}</td>
-      <td>{{ log.get_status_display }}</td>
-      <td>{{ log.items_found }}</td>
-      <td>{{ log.items_saved }}</td>
-      <td>{{ log.errors_count }}</td>
-      <td><pre class="small mb-0">{{ log.message|truncatechars:300 }}</pre></td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="8">Запусков ещё не было</td></tr>
-  {% endfor %}
-</table>
+
+<div class="table-responsive">
+  <table class="table table-sm align-middle">
+    <thead>
+      <tr><th>Начало</th><th>Парсер</th><th>Магазин</th><th>Кто запустил</th><th>Статус</th><th class="text-end">Найдено</th><th class="text-end">Сохранено</th><th class="text-end">Ошибок</th><th>Длительность</th><th>Сообщение</th></tr>
+    </thead>
+    <tbody>
+      {% for log in logs %}
+        <tr>
+          <td class="text-nowrap">{{ log.started_at|date:"d.m.Y H:i:s" }}</td>
+          <td>{{ log.parser_key }}</td>
+          <td>{{ log.store|default:"—" }}</td>
+          <td class="small">{{ log.get_trigger_display }}</td>
+          <td>
+            <span class="badge {% if log.status == 'success' %}text-bg-success{% elif log.status == 'partial' %}text-bg-warning{% elif log.status == 'failed' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">{{ log.get_status_display }}</span>
+          </td>
+          <td class="text-end">{{ log.items_found }}</td>
+          <td class="text-end">{{ log.items_saved }}</td>
+          <td class="text-end">{{ log.errors_count }}</td>
+          <td class="small text-nowrap">{% if log.duration %}{{ log.duration.seconds }} с{% else %}—{% endif %}</td>
+          <td>{% if log.message %}<details><summary class="small">показать</summary><pre class="small mb-0">{{ log.message|truncatechars:1000 }}</pre></details>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="10" class="text-muted py-4 text-center">Запусков ещё не было</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}
