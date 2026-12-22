@@ -57,3 +57,29 @@ class DemoScrapyParser(ScrapyParser):
 
     def get_start_urls(self):
         return [fixture_url("demo_store_b.html")]
+
+
+STROYLANDIA_CATEGORIES = [
+    "sukhie-smesi",
+    "shpatlevka",
+    "gruntovki",
+    "teploizoliatsiia",
+    "penopolistirolnye-plity",
+    "krovelnye-materialy",
+    "profil-stroitelnyi",
+    "kraski",
+]
+
+
+class StroylandiaParser(ScrapyParser):
+    """Реальный магазин «Стройландия» через Scrapy. Категории — STROYLANDIA_CATEGORIES."""
+
+    key = "stroylandia"
+    store_name = "Стройландия"
+    website = "https://stroylandiya.ru"
+    spider_file = "stroylandia_spider.py"
+
+    def get_start_urls(self):
+        slugs = os.environ.get("STROYLANDIA_CATEGORIES")
+        slugs = [s.strip() for s in slugs.split(",")] if slugs else STROYLANDIA_CATEGORIES
+        return [f"{self.website}/catalog/{slug}/" for slug in slugs if slug]
