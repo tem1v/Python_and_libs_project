@@ -26,7 +26,7 @@ class ScrapyParser(BaseParser):
             cmd = [
                 sys.executable, "-m", "scrapy", "runspider", str(spider_path),
                 "-O", str(out),
-                "-a", f"start_urls={','.join(self.get_start_urls())}",
+                "-a", f"start_urls={','.join(self.urls())}",
                 "-a", f"store_name={self.store_name}",
                 "-a", f"website={self.website}",
                 "-s", "LOG_LEVEL=WARNING",
