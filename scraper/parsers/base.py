@@ -5,6 +5,8 @@ from urllib.parse import urlparse
 
 import requests
 from django.conf import settings
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from scraper.schemas import ParsedOffer, ValidationError
 
@@ -32,6 +34,17 @@ class BaseParser:
         self.errors: list[str] = []
         self.session = requests.Session()
         self.session.headers["User-Agent"] = settings.SCRAPER_USER_AGENT
+        # retry temporary failures: timeouts, DNS hiccups, 429 and 5xx (1s, 2s, 4s)
+        retry = Retry(
+            total=3,
+            backoff_factor=1,
+            status_forcelist=(429, 500, 502, 503, 504),
+            allowed_methods=("GET",),
+            respect_retry_after_header=True,
+        )
+        adapter = HTTPAdapter(max_retries=retry)
+        self.session.mount("https://", adapter)
+        self.session.mount("http://", adapter)
 
     # --- fetching -------------------------------------------------------
     def fetch(self, url: str) -> str:
