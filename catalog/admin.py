@@ -16,8 +16,24 @@ class StoreProductInline(admin.TabularInline):
     fields = ("store", "current_price", "url", "in_stock", "last_updated")
 
 
+@admin.action(description="Объединить выбранные товары в один")
+def merge_products_action(modeladmin, request, queryset):
+    from django.db.models import Count
+
+    from .services import merge_products
+
+    products = list(queryset.annotate(n=Count("offers")).order_by("-n", "pk"))
+    if len(products) < 2:
+        messages.warning(request, "Выберите минимум два товара")
+        return
+    target, sources = products[0], products[1:]
+    merged = merge_products(target, sources)
+    messages.success(request, f"Объединено в «{target}»: {merged}")
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
+    actions = [merge_products_action]
     list_display = ("name", "category", "manufacturer", "unit", "is_verified")
     list_filter = ("category", "is_verified", "manufacturer")
     search_fields = ("name", "manufacturer")
