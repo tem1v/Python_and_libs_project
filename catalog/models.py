@@ -79,6 +79,15 @@ class Store(models.Model):
     parser_key = models.CharField(
         "ключ парсера", max_length=50, blank=True, help_text="Ключ из scraper.parsers.REGISTRY"
     )
+    delivery_cost = models.DecimalField(
+        "доставка, ₽", max_digits=10, decimal_places=2, default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0"))],
+    )
+    free_delivery_from = models.DecimalField(
+        "бесплатная доставка от, ₽", max_digits=12, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+    )
+    delivery_days = models.PositiveSmallIntegerField("срок доставки, дней", null=True, blank=True)
     is_active = models.BooleanField("активен", default=True)
 
     class Meta:

@@ -47,7 +47,7 @@
 <div class="table-responsive">
   <table class="table align-middle">
     <thead>
-      <tr><th>Товар</th><th>Категория</th><th>Производитель</th><th>Фасовка</th><th class="text-end">Цена от</th><th class="text-center">Магазинов</th></tr>
+      <tr><th>Товар</th><th>Категория</th><th>Производитель</th><th>Фасовка</th><th class="text-end">Цена от</th><th class="text-center">Магазинов</th><th></th></tr>
     </thead>
     <tbody>
       {% for p in products %}
@@ -70,9 +70,19 @@
             {% endif %}
           </td>
           <td class="text-center">{{ p.offers_count }}</td>
+          <td class="text-end">
+            {% if user.is_authenticated %}
+              <form method="post" action="{% url 'estimate:add' %}">{% csrf_token %}
+                <input type="hidden" name="product_id" value="{{ p.pk }}">
+                <input type="hidden" name="quantity" value="1">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="btn btn-sm btn-outline-success">В смету</button>
+              </form>
+            {% endif %}
+          </td>
         </tr>
       {% empty %}
-        <tr><td colspan="6" class="text-muted py-4 text-center">Ничего не найдено. Попробуйте изменить запрос или фильтры.</td></tr>
+        <tr><td colspan="7" class="text-muted py-4 text-center">Ничего не найдено. Попробуйте изменить запрос или фильтры.</td></tr>
       {% endfor %}
     </tbody>
   </table>

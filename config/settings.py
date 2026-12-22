@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "scraper",
     "analytics",
     "favorites",
+    "estimate",
 ]
 
 MIDDLEWARE = [

@@ -26,6 +26,9 @@
           <li class="nav-item">
             <a class="nav-link {% if request.resolver_match.app_name == 'favorites' %}active{% endif %}" href="{% url 'favorites:list' %}">Избранное</a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.app_name == 'estimate' %}active{% endif %}" href="{% url 'estimate:list' %}">Смета</a>
+          </li>
         {% endif %}
         {% if user.is_staff %}
           <li class="nav-item">

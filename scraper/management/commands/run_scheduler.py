@@ -9,10 +9,10 @@ import signal
 import time
 
 from django.core.management.base import BaseCommand
-from django.db import close_old_connections
 from django.utils import timezone
 
 from scraper import runner, schedule
+from scraper.db import close_idle_connections
 from scraper.models import ScrapingLog
 
 
@@ -48,7 +48,7 @@ class Command(BaseCommand):
                 self.run_cycle()
 
     def run_cycle(self):
-        close_old_connections()
+        close_idle_connections()
         if runner.has_active_run():
             self.stdout.write(self.style.WARNING("Another scraping run is in progress — skipped"))
             return []
@@ -58,7 +58,7 @@ class Command(BaseCommand):
                 f"{log.parser_key}: {log.get_status_display()} — saved {log.items_saved}, errors {log.errors_count}"
             )
         self.after_run(logs)
-        close_old_connections()
+        close_idle_connections()
         return logs
 
     def after_run(self, logs):

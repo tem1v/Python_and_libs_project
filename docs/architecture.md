@@ -27,6 +27,10 @@ flowchart LR
 ```mermaid
 erDiagram
     User ||--o{ Favorite : has
+    User ||--o{ ShoppingList : owns
+    ShoppingList ||--o{ ShoppingListItem : contains
+    Product ||--o{ ShoppingListItem : "in"
+    Store ||--o{ ShoppingListItem : "fixed for"
     Product ||--o{ Favorite : "in"
     Category ||--o{ Product : contains
     Product ||--o{ StoreProduct : "offered as"
@@ -55,6 +59,9 @@ erDiagram
         varchar name UK
         varchar website
         varchar parser_key
+        decimal delivery_cost
+        decimal free_delivery_from
+        int delivery_days
         bool is_active
     }
     StoreProduct {
@@ -78,6 +85,22 @@ erDiagram
         bigint product_id FK
         timestamp created_at
     }
+    ShoppingList {
+        bigint id PK
+        int user_id FK
+        varchar name
+        bool is_archived
+        decimal saved_total
+        decimal saved_savings
+        timestamp saved_at
+    }
+    ShoppingListItem {
+        bigint id PK
+        bigint shopping_list_id FK
+        bigint product_id FK
+        bigint fixed_store_id FK
+        decimal quantity
+    }
     ScrapingLog {
         bigint id PK
         bigint store_id FK
@@ -94,7 +117,9 @@ erDiagram
 
 Ограничения:
 * цены — `DecimalField(12, 2)`, валюта RUB, `CHECK price > 0`;
-* `UNIQUE(store, url)` для `StoreProduct`, `UNIQUE(user, product)` для `Favorite`;
+* `UNIQUE(store, url)` для `StoreProduct`, `UNIQUE(user, product)` для `Favorite`,
+  `UNIQUE(shopping_list, product)` для `ShoppingListItem` и один активный список на пользователя
+  (`UNIQUE(user) WHERE NOT is_archived`), `CHECK quantity > 0`;
 * `Product.match_key` уникален — один товар на сочетание название/производитель/фасовка,
   поэтому разные фасовки не сравниваются напрямую;
 * категории по умолчанию создаются data-миграцией `catalog/0002_default_categories`.

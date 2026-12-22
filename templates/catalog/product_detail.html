@@ -18,7 +18,7 @@
       {% if not product.is_verified %}<span class="badge text-bg-warning ms-1">сопоставление не проверено</span>{% endif %}
     </p>
   </div>
-  <div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
     {% if user.is_authenticated %}
       {% if is_favorite %}
         <form method="post" action="{% url 'favorites:remove' product.pk %}">{% csrf_token %}
@@ -30,8 +30,14 @@
           <button class="btn btn-outline-primary btn-sm">В избранное</button>
         </form>
       {% endif %}
+      <form method="post" action="{% url 'estimate:add' %}" class="d-flex gap-1 align-items-center">{% csrf_token %}
+        <input type="hidden" name="product_id" value="{{ product.pk }}">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <input class="form-control form-control-sm" style="width: 72px" type="number" name="quantity" min="0.001" step="any" value="1" aria-label="Количество">
+        <button class="btn btn-outline-success btn-sm">В смету</button>
+      </form>
     {% else %}
-      <a class="btn btn-outline-primary btn-sm" href="{% url 'accounts:login' %}?next={{ request.path }}">Войти, чтобы добавить в избранное</a>
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'accounts:login' %}?next={{ request.path }}">Войти, чтобы добавить в избранное и смету</a>
     {% endif %}
   </div>
 </div>
@@ -58,7 +64,7 @@
 <div class="table-responsive">
   <table class="table align-middle">
     <thead>
-      <tr><th>Магазин</th><th class="text-end">Цена</th>{% if base_unit %}<th class="text-end">Цена за {{ base_unit }}</th>{% endif %}<th>Фасовка</th><th>Наличие</th><th>Обновлено</th><th></th></tr>
+      <tr><th>Магазин</th><th class="text-end">Цена</th>{% if base_unit %}<th class="text-end">Цена за {{ base_unit }}</th>{% endif %}<th>Фасовка</th><th>Наличие</th><th>Обновлено</th><th></th><th></th></tr>
     </thead>
     <tbody>
       {% for o in offers %}
@@ -79,9 +85,20 @@
           </td>
           <td class="text-muted small text-nowrap">{{ o.last_updated|date:"d.m.Y H:i" }}</td>
           <td><a href="{{ o.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">В магазин</a></td>
+          <td>
+            {% if user.is_authenticated %}
+              <form method="post" action="{% url 'estimate:add' %}">{% csrf_token %}
+                <input type="hidden" name="product_id" value="{{ product.pk }}">
+                <input type="hidden" name="store_id" value="{{ o.store_id }}">
+                <input type="hidden" name="quantity" value="1">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button class="btn btn-sm btn-outline-success">В смету</button>
+              </form>
+            {% endif %}
+          </td>
         </tr>
       {% empty %}
-        <tr><td colspan="{% if base_unit %}7{% else %}6{% endif %}" class="text-muted py-4 text-center">Нет предложений. Данные появятся после запуска парсинга.</td></tr>
+        <tr><td colspan="{% if base_unit %}8{% else %}7{% endif %}" class="text-muted py-4 text-center">Нет предложений. Данные появятся после запуска парсинга.</td></tr>
       {% endfor %}
     </tbody>
   </table>

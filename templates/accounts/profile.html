@@ -41,5 +41,28 @@
       </div>
     </div>
   </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h2 class="h5 mb-0">Сохранённые сметы</h2>
+        <a class="small text-decoration-none" href="{% url 'estimate:list' %}">Открыть текущую смету →</a>
+      </div>
+      <div class="card-body pt-0">
+        {% if estimates %}
+          <ul class="list-group list-group-flush">
+            {% for e in estimates %}
+              <li class="list-group-item px-0 d-flex flex-wrap justify-content-between gap-2">
+                <a href="{{ e.get_absolute_url }}" class="text-decoration-none">{{ e.name }} — {{ e.saved_at|date:"d.m.Y H:i" }}</a>
+                <span class="text-muted small">Итого {{ e.saved_total|default:"—" }} ₽ · экономия {{ e.saved_savings|default:"—" }} ₽</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted mb-0">Сохранённых смет пока нет. Соберите список материалов в разделе «Смета».</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

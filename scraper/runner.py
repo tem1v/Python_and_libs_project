@@ -7,9 +7,9 @@ import threading
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import close_old_connections
 from django.utils import timezone
 
+from .db import close_idle_connections
 from .models import ScrapingLog
 from .parsers import REGISTRY, get_parser
 from .services import get_store, save_offer
@@ -113,10 +113,10 @@ def _start(job) -> bool:
 
     def target():
         try:
-            close_old_connections()
+            close_idle_connections()
             job()
         finally:
-            close_old_connections()
+            close_idle_connections()
             _lock.release()
 
     threading.Thread(target=target, name="scraper-run", daemon=True).start()

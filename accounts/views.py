@@ -19,4 +19,5 @@ def signup(request):
 @login_required
 def profile(request):
     favorites = request.user.favorites.select_related("product")[:5]
-    return render(request, "accounts/profile.html", {"favorites": favorites})
+    estimates = request.user.shopping_lists.filter(is_archived=True)[:5]
+    return render(request, "accounts/profile.html", {"favorites": favorites, "estimates": estimates})

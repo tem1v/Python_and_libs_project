@@ -56,8 +56,8 @@ def run_parsers_action(modeladmin, request, queryset):
 
 @admin.register(Store)
 class StoreAdmin(admin.ModelAdmin):
-    list_display = ("name", "website", "parser_key", "is_active")
-    list_editable = ("is_active",)
+    list_display = ("name", "website", "parser_key", "delivery_cost", "free_delivery_from", "is_active")
+    list_editable = ("delivery_cost", "free_delivery_from", "is_active")
     actions = [run_parsers_action]
 
 
