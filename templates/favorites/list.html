@@ -9,10 +9,16 @@
   <a class="btn btn-outline-primary btn-sm" href="{% url 'catalog:product_list' %}">Перейти в каталог</a>
 </div>
 
+{% if drops %}
+  <div class="alert alert-success py-2">
+    Цена снизилась на {{ drops }} товар{{ drops|pluralize:"а,ов" }} с момента добавления. После каждого автосбора мы присылаем письмо о снижении цен.
+  </div>
+{% endif %}
+
 <div class="table-responsive">
   <table class="table align-middle">
     <thead>
-      <tr><th>Товар</th><th>Категория</th><th class="text-end">Цена от</th><th>Добавлено</th><th></th></tr>
+      <tr><th>Товар</th><th>Категория</th><th class="text-end">Цена от</th><th class="text-end">При добавлении</th><th class="text-end">Изменение</th><th>Добавлено</th><th></th></tr>
     </thead>
     <tbody>
       {% for f in favorites %}
@@ -20,6 +26,13 @@
           <td><a class="text-decoration-none fw-semibold" href="{{ f.product.get_absolute_url }}">{{ f.product }}</a></td>
           <td>{{ f.product.category }}</td>
           <td class="text-end text-nowrap">{% if f.min_price %}{{ f.min_price }} ₽{% else %}—{% endif %}</td>
+          <td class="text-end text-nowrap text-muted">{% if f.price_at_add %}{{ f.price_at_add }} ₽{% else %}—{% endif %}</td>
+          <td class="text-end text-nowrap">
+            {% if f.change_pct is None %}—
+            {% elif f.change_pct < 0 %}<span class="badge text-bg-success">↓ {{ f.change_pct }}%</span>
+            {% elif f.change_pct > 0 %}<span class="badge text-bg-danger">↑ +{{ f.change_pct }}%</span>
+            {% else %}<span class="text-muted">без изменений</span>{% endif %}
+          </td>
           <td class="text-muted small text-nowrap">{{ f.created_at|date:"d.m.Y" }}</td>
           <td class="text-end">
             <form method="post" action="{% url 'favorites:remove' f.product_id %}">{% csrf_token %}
@@ -29,7 +42,7 @@
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="5" class="text-muted py-4 text-center">Список пуст. Откройте карточку товара и нажмите «В избранное».</td></tr>
+        <tr><td colspan="7" class="text-muted py-4 text-center">Список пуст. Откройте карточку товара и нажмите «В избранное».</td></tr>
       {% endfor %}
     </tbody>
   </table>
