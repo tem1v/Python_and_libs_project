@@ -136,6 +136,8 @@ if not DEBUG:
 SCRAPER_ENABLED_PARSERS = env_list("SCRAPER_ENABLED_PARSERS", "demo_bs4,demo_scrapy")
 SCRAPER_REQUEST_DELAY = float(os.environ.get("SCRAPER_REQUEST_DELAY", "1.0"))
 SCRAPER_TIMEOUT = float(os.environ.get("SCRAPER_TIMEOUT", "15"))
+# daily automatic scraping, local times (TIME_ZONE), e.g. "03:00,15:00"; empty = off
+SCRAPER_SCHEDULE = os.environ.get("SCRAPER_SCHEDULE", "03:00")
 SCRAPER_USER_AGENT = os.environ.get(
     "SCRAPER_USER_AGENT", "BuildPriceMonitorBot/1.0 (student project)"
 )
