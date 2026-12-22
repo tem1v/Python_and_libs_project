@@ -44,6 +44,15 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(guess_category_slug("Гипсокартон ГКЛ"), "drywall")
         self.assertEqual(guess_category_slug("Непонятный товар"), "other")
 
+    def test_guess_category_by_store_section(self):
+        self.assertEqual(guess_category_slug("Клей для плитки CM11 25 кг"), "cement")
+        self.assertEqual(guess_category_slug("ЦЕРЕЗИТ СЕ33 белый", hint="Стройматериалы / Затирки"), "cement")
+        self.assertEqual(guess_category_slug("Пеноплэкс Комфорт", hint=""), "insulation")
+
+    def test_no_false_positives(self):
+        self.assertEqual(guess_category_slug("Смеситель для кухни"), "other")
+        self.assertEqual(guess_category_slug("Растворитель 646 1 л"), "paint")
+
 
 if __name__ == "__main__":
     unittest.main()

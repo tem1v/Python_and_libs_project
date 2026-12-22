@@ -62,8 +62,9 @@ python manage.py run_scrapers --parser demo_bs4     # один парсер
 | `demo_scrapy` | Scrapy Spider (в подпроцессе) | `scraper/fixtures/demo_store_b.html` |
 | `demo_selenium` | Selenium (headless Chrome) | `scraper/fixtures/demo_store_c.html` (JS-рендеринг) |
 | `maxidom` | requests + BeautifulSoup4 | **реальный** сайт maxidom.ru, категории из `MAXIDOM_CATEGORIES` |
+| `stroylandia` | Scrapy Spider (robots.txt соблюдается) | **реальный** сайт stroylandiya.ru, категории из `STROYLANDIA_CATEGORIES` |
 
-Проверить на реальном сайте: `python manage.py run_scrapers --parser maxidom`.
+Проверить на реальных сайтах: `python manage.py run_scrapers --parser maxidom --parser stroylandia`.
 
 Демо-источники — сохранённые HTML-страницы вымышленных магазинов, чтобы сквозной сценарий и тесты
 работали без интернета. **Реальные магазины** добавляются так:
