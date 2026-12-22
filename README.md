@@ -9,8 +9,8 @@ pandas, NumPy · Matplotlib, Seaborn · pytest, pytest-django, unittest · Docke
 ## Быстрый старт (Docker)
 
 ```bash
-cp .env.example .env          # при необходимости поменять пароли
-docker compose up -d --build  # web + PostgreSQL
+cp .env.example .env          # при необходимости поменять пароли и порты
+docker compose up -d --build  # web + PostgreSQL + scheduler
 ```
 
 Откройте http://localhost:8000. При старте контейнер применяет миграции, создаёт суперпользователя
@@ -76,6 +76,23 @@ python manage.py run_scrapers --parser demo_bs4     # один парсер
 
 Парсер возвращает только словари единого формата (ТЗ, п. 4.4) — валидацию, сопоставление товаров
 и запись в БД выполняет `scraper/services.py`. Соблюдайте robots.txt и `SCRAPER_REQUEST_DELAY`.
+
+## Автосбор по расписанию
+
+`docker compose up` поднимает три контейнера: `db`, `web` и `scheduler`.
+`scheduler` запускает все парсеры из `SCRAPER_ENABLED_PARSERS` каждый день в `SCRAPER_SCHEDULE`
+(время по Москве, можно несколько: `SCRAPER_SCHEDULE=03:00,15:00`; пусто — выключено).
+
+```bash
+docker compose logs -f scheduler                              # когда следующий запуск и результаты
+docker compose exec scheduler python manage.py run_scheduler --once   # прогнать прямо сейчас
+```
+
+* Одновременно идёт только один сбор: блокировка через БД, работает между контейнерами
+  (ручной запуск из админки во время автосбора будет отклонён, и наоборот).
+* В журнале парсинга видно, кто запустил: админ, расписание или команда.
+* Временные сетевые ошибки (таймаут, 429, 5xx) повторяются 3 раза с паузой.
+* Без Docker: `python manage.py run_scheduler` в отдельном терминале.
 
 ## Структура
 
