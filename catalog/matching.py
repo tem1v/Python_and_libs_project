@@ -2,13 +2,19 @@
 import re
 
 CATEGORY_KEYWORDS = {
-    "cement": ["цемент", "смесь", "штукатурк", "шпаклев", "шпатлев", "клей плиточ", "ровнител"],
+    "cement": [
+        "цемент", "смесь", "сухие смеси", "штукатурк", "шпаклев", "шпатлев", "клей плиточ", "плиточный клей",
+        "клей для плитки", "ровнител", "наливной пол", "затирк", "кладочн",
+    ],
     "bricks": ["кирпич", "блок", "газобетон", "пеноблок"],
     "lumber": ["доска", "брус", "фанер", "осп", "osb", "вагонк", "рейка"],
-    "insulation": ["утеплител", "минват", "пенопласт", "пеноплэкс", "базальт", "xps"],
-    "drywall": ["гипсокартон", "гкл", "гвл", "профиль"],
+    "insulation": [
+        "утеплител", "минват", "пенопласт", "пеноплэкс", "базальт", "xps", "пенополистирол",
+        "теплоизоляц", "шумоизоляц", "звукоизоляц",
+    ],
+    "drywall": ["гипсокартон", "гкл", "гвл", "профиль", "профил", "аквапанел", "подвес"],
     "roofing": ["кровл", "черепиц", "профнастил", "ондулин", "рубероид", "металлочерепиц"],
-    "paint": ["краск", "эмаль", "лак", "грунт", "морилк", "пропитк"],
+    "paint": ["краск", "эмаль", "лак", "грунт", "морилк", "пропитк", "колер", "растворител"],
 }
 
 DEFAULT_CATEGORIES = {
@@ -29,9 +35,14 @@ def normalize_name(name: str) -> str:
     return re.sub(r"\s+", " ", name).strip()
 
 
-def guess_category_slug(name: str) -> str:
-    lowered = normalize_name(name)
-    for slug, keywords in CATEGORY_KEYWORDS.items():
-        if any(kw in lowered for kw in keywords):
-            return slug
+def guess_category_slug(name: str, hint: str = "") -> str:
+    """Category by product name; ``hint`` is the store's own section name
+    (e.g. "Стройматериалы / Затирки") and is used when the name says nothing."""
+    for text in (name, hint):
+        lowered = normalize_name(text or "")
+        if not lowered:
+            continue
+        for slug, keywords in CATEGORY_KEYWORDS.items():
+            if any(kw in lowered for kw in keywords):
+                return slug
     return "other"

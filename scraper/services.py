@@ -43,7 +43,9 @@ def match_product(offer: ParsedOffer) -> tuple[Product, bool]:
         name=offer.name,
         manufacturer=offer.manufacturer,
         unit=offer.unit,
-        category=get_category(guess_category_slug(offer.name)),
+        category=get_category(
+            guess_category_slug(offer.name, hint=(offer.specifications or {}).get("Раздел магазина", ""))
+        ),
         specifications=offer.specifications,
         match_key=key,
         is_verified=False,
