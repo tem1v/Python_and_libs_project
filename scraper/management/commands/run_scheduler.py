@@ -62,7 +62,14 @@ class Command(BaseCommand):
         return logs
 
     def after_run(self, logs):
-        """Hook for post-processing (e.g. notifications)."""
+        """After scraping: email users about price drops on their favorites."""
+        from favorites.notifications import notify_price_drops
+
+        try:
+            sent = notify_price_drops()
+            self.stdout.write(f"Price drop emails sent: {sent}")
+        except Exception as exc:  # notifications must not kill the scheduler
+            self.stderr.write(f"Price alerts failed: {exc}")
 
     def _sleep(self, seconds):
         if seconds > 0:

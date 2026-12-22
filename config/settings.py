@@ -132,6 +132,24 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", True)
     SECURE_CONTENT_TYPE_NOSNIFF = True
 
+# --- Email (price drop alerts) --------------------------------------------
+# By default emails are printed to the container log; set SMTP vars to send for real.
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend"
+    if os.environ.get("EMAIL_HOST")
+    else "django.core.mail.backends.console.EmailBackend",
+)
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "BuildPrice Monitor <noreply@buildprice.local>")
+SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
+# notify when the minimal price fell at least by this percent
+PRICE_DROP_THRESHOLD = float(os.environ.get("PRICE_DROP_THRESHOLD", "1"))
+
 # --- Scraper ---------------------------------------------------------------
 SCRAPER_ENABLED_PARSERS = env_list("SCRAPER_ENABLED_PARSERS", "demo_bs4,demo_scrapy")
 SCRAPER_REQUEST_DELAY = float(os.environ.get("SCRAPER_REQUEST_DELAY", "1.0"))
