@@ -3,7 +3,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from . import runner
+from . import runner, schedule
 from .models import ScrapingLog
 from .parsers import REGISTRY
 
@@ -17,6 +17,8 @@ def logs(request):
             "logs": ScrapingLog.objects.select_related("store")[:50],
             "parsers": REGISTRY.keys(),
             "running": runner.is_running(),
+            "schedule": schedule.describe(),
+            "next_run": schedule.next_run(),
         },
     )
 
