@@ -9,9 +9,9 @@ REGISTRY: dict[str, type[BaseParser]] = {
 }
 
 
-def get_parser(key: str) -> BaseParser:
+def get_parser(key: str, start_urls: list[str] | None = None) -> BaseParser:
     try:
-        return REGISTRY[key]()
+        return REGISTRY[key](start_urls=start_urls)
     except KeyError:
         raise ScraperError(f"unknown parser: {key}") from None
 

@@ -30,8 +30,10 @@ class BaseParser:
     website: str = ""
     start_urls: list[str] = []
 
-    def __init__(self):
+    def __init__(self, start_urls: list[str] | None = None):
         self.errors: list[str] = []
+        # explicit URLs (e.g. a category link pasted by an admin) override defaults
+        self.start_urls_override = list(start_urls) if start_urls else None
         self.session = requests.Session()
         self.session.headers["User-Agent"] = settings.SCRAPER_USER_AGENT
         # retry temporary failures: timeouts, DNS hiccups, 429 and 5xx (1s, 2s, 4s)
@@ -69,9 +71,12 @@ class BaseParser:
     def get_start_urls(self) -> list[str]:
         return list(self.start_urls)
 
+    def urls(self) -> list[str]:
+        return self.start_urls_override or self.get_start_urls()
+
     def run(self) -> list[ParsedOffer]:
         offers: list[ParsedOffer] = []
-        for i, url in enumerate(self.get_start_urls()):
+        for i, url in enumerate(self.urls()):
             if i and not url.startswith("file://"):
                 time.sleep(settings.SCRAPER_REQUEST_DELAY)  # be polite
             html = self.fetch(url)

@@ -65,3 +65,16 @@ def comparable(unit_a: str, unit_b: str) -> bool:
     _, base_a = normalize_unit(unit_a)
     _, base_b = normalize_unit(unit_b)
     return bool(base_a) and base_a == base_b
+
+
+_NAME_UNIT_RE = re.compile(
+    r"(\d+(?:[.,]\d+)?)\s*(кг|г|л|мл|м2|м²|м3|м³|шт)(?![а-яa-z])", re.IGNORECASE
+)
+
+
+def unit_from_name(name: str, default: str = "1 шт") -> str:
+    """'Наливной пол ВОЛМА 25 кг' -> '25 кг' (packaging is often only in the name)."""
+    match = _NAME_UNIT_RE.search(name or "")
+    if not match:
+        return default
+    return f"{match.group(1)} {match.group(2).lower()}"

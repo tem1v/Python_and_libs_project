@@ -22,6 +22,15 @@ class ScrapingLog(models.Model):
         verbose_name="магазин",
     )
     parser_key = models.CharField("парсер", max_length=50)
+    source_url = models.URLField("ссылка", max_length=500, blank=True, help_text="Если сбор запущен по ссылке")
+    result_product = models.ForeignKey(
+        "catalog.Product",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="найденный товар",
+    )
     trigger = models.CharField(
         "кто запустил", max_length=10, choices=Trigger.choices, default=Trigger.COMMAND
     )
