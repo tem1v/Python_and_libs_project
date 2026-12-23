@@ -83,7 +83,7 @@ def test_unknown_parser():
 
 
 def test_registry_contains_required_tools():
-    assert {"demo_bs4", "demo_scrapy", "demo_selenium"} <= set(REGISTRY)
+    assert {"demo_bs4", "demo_scrapy", "demo_selenium", "maxidom", "stroylandia", "mirkrasok"} <= set(REGISTRY)
 
 
 def test_unified_format_to_dict():
@@ -165,3 +165,24 @@ def test_session_retries_temporary_errors():
     adapter = DemoBs4Parser().session.get_adapter("https://example.ru")
     assert adapter.max_retries.total == 3
     assert 503 in adapter.max_retries.status_forcelist
+
+
+def test_mirkrasok_parser_on_saved_fragment():
+    from pathlib import Path
+
+    from scraper.parsers.mirkrasok import MirkrasokParser
+
+    html = (Path(__file__).parent / "fixtures" / "mirkrasok_listing.html").read_text(encoding="utf-8")
+    first, second = MirkrasokParser().parse(html, "https://www.mirkrasok.ru/catalog/gruntovki/")
+    assert first["name"].startswith("DOMINANTA SmartWood Primer") and first["price"] == "1290"
+    assert first["unit"] == "0,9 л" and first["in_stock"]
+    assert first["url"] == "https://www.mirkrasok.ru/product/dominanta_smartwood_primer/sku_360000/"
+    assert second["unit"] == "2,5 л" and not second["in_stock"]
+
+
+def test_mirkrasok_start_urls(monkeypatch):
+    from scraper.parsers.mirkrasok import MirkrasokParser
+
+    assert MirkrasokParser().get_start_urls()[0].startswith("https://www.mirkrasok.ru/catalog/")
+    monkeypatch.setenv("MIRKRASOK_CATEGORIES", "gruntovki")
+    assert MirkrasokParser().get_start_urls() == ["https://www.mirkrasok.ru/catalog/gruntovki/"]

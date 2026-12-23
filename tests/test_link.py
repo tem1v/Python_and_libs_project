@@ -173,3 +173,32 @@ def test_command_with_url(monkeypatch):
     with mock.patch("scraper.link.check_robots"):
         call_command("run_scrapers", "--url", "https://shop.example/p/1")
     assert ScrapingLog.objects.get().trigger == ScrapingLog.Trigger.COMMAND
+
+
+META_PAGE = """<nav><ul><li><a href="/">Каталог</a><meta itemprop="name" content="Каталог"></li></ul></nav>
+<div itemscope itemtype="https://schema.org/Product">
+  <meta itemprop="name" content="DOMINANTA SmartWood Primer 0,9л">
+  <meta itemprop="brand" content="DOMINANTA">
+  <div itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+    <meta itemprop="price" content="1290"><link itemprop="availability" href="https://schema.org/InStock">
+  </div>
+</div>"""
+
+GROUP_PAGE = """<script type="application/ld+json">{"@type":"ProductGroup","name":"Эмаль ПФ-115 белая 2,7 кг",
+"brand":{"@type":"Brand","name":"Лакра"},"hasVariant":[{"@type":"Product","offers":{"@type":"Offer","price":"890"}}]}</script>"""
+
+
+def test_extract_meta_content_microdata():
+    data = extract_product(META_PAGE)
+    assert data["name"] == "DOMINANTA SmartWood Primer 0,9л"  # not the menu's «Каталог»
+    assert data["price"] == "1290" and data["manufacturer"] == "DOMINANTA" and data["in_stock"]
+
+
+def test_extract_jsonld_product_group():
+    data = extract_product(GROUP_PAGE)
+    assert data["price"] == "890" and data["manufacturer"] == "Лакра"
+
+
+def test_classify_mirkrasok():
+    assert classify("https://www.mirkrasok.ru/catalog/gruntovki/").parser_key == "mirkrasok"
+    assert classify("https://www.mirkrasok.ru/product/dominanta/sku_360000/").kind == "product"
