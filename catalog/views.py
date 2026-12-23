@@ -2,7 +2,7 @@ import csv
 from datetime import timedelta
 
 from django.core.paginator import Paginator
-from django.db.models import Count, Max, Min, Q
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Max, Min, Q
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponse
@@ -22,6 +22,7 @@ SORT_OPTIONS = {
     "-name": "-name",
     "price": "min_price",
     "-price": "-min_price",
+    "unit_price": "unit_price",
 }
 
 PER_PAGE = 12
@@ -53,8 +54,15 @@ def product_list(request):
         min_price=Min("offers__current_price"),
         max_price=Max("offers__current_price"),
         offers_count=Count("offers"),
+    ).annotate(
+        # price per kg / l / m² / pcs, computed by the DB so it can be sorted and paginated
+        unit_price=ExpressionWrapper(
+            F("min_price") / F("pack_quantity"),
+            output_field=DecimalField(max_digits=14, decimal_places=2),
+        )
     )
     q = request.GET.get("q", "").strip()
+    pack = request.GET.get("pack", "")
     category = request.GET.get("category", "")
     manufacturer = request.GET.get("manufacturer", "")
     sort = request.GET.get("sort", "name")
@@ -69,7 +77,13 @@ def product_list(request):
         qs = qs.filter(category__slug=category)
     if manufacturer:
         qs = qs.filter(manufacturer__iexact=manufacturer)
-    qs = qs.order_by(SORT_OPTIONS.get(sort, "name"), "pk")
+    if pack in Product.BASE_UNIT_LABELS:
+        qs = qs.filter(pack_unit=pack)
+    order = SORT_OPTIONS.get(sort, "name")
+    if order == "unit_price":
+        qs = qs.order_by(F("unit_price").asc(nulls_last=True), "pk")
+    else:
+        qs = qs.order_by(order, "pk")
 
     manufacturers = (
         Product.objects.exclude(manufacturer="")
@@ -97,6 +111,8 @@ def product_list(request):
             "sort": sort,
             "manufacturers": manufacturers,
             "querystring": params.urlencode(),
+            "pack": pack,
+            "pack_units": Product.BASE_UNIT_LABELS.items(),
         },
     )
 
