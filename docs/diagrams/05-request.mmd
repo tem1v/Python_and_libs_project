@@ -1,0 +1,17 @@
+sequenceDiagram
+  autonumber
+  participant B as Браузер
+  participant C as Caddy
+  participant D as Django: product_detail
+  participant DB as PostgreSQL
+  participant A as analytics
+  participant SIM as catalog.similarity
+  B->>C: GET /products/67/ (HTTPS)
+  C->>D: проксирует на web:8000
+  D->>DB: товар, предложения магазинов, история за период
+  D->>A: offer_summary (NumPy): мин, макс, средняя, медиана
+  D->>A: history_dataframe → history_stats (pandas)
+  D->>A: графики Matplotlib / Seaborn → PNG в base64
+  D->>SIM: find_similar: похожие товары в других магазинах
+  D-->>C: HTML (шаблон Bootstrap 5)
+  C-->>B: страница: лучшая цена, цена за кг, график, похожие

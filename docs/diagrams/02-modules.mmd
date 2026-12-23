@@ -1,0 +1,17 @@
+flowchart TB
+  subgraph project["Django-проект · config/ (настройки из .env, urls, /healthz/)"]
+    direction TB
+    accounts["<b>accounts</b><br/>регистрация, вход,<br/>профиль, роли User / Admin"]
+    catalog["<b>catalog</b><br/>Category, Product, Store,<br/>StoreProduct, PriceHistory<br/>каталог, карточка, сравнение,<br/>похожие товары, объединение"]
+    scraper["<b>scraper</b><br/>парсеры BS4 / Scrapy / Selenium,<br/>ParsedOffer, save_offer,<br/>ScrapingLog, расписание,<br/>сбор по ссылке"]
+    analytics["<b>analytics</b><br/>pandas / NumPy: мин, макс,<br/>медиана, ΔP, топ изменений<br/>Matplotlib / Seaborn графики"]
+    favorites["<b>favorites</b><br/>избранное, цена при добавлении,<br/>письма о снижении цены"]
+    estimate["<b>estimate</b><br/>смета закупки: 3 стратегии,<br/>доставка, PDF и CSV"]
+  end
+  scraper -- "пишет данные" --> catalog
+  catalog -- "считает и рисует" --> analytics
+  favorites --> catalog
+  estimate --> catalog
+  scraper -- "после автосбора" --> favorites
+  accounts -. "request.user" .-> favorites
+  accounts -. "request.user" .-> estimate

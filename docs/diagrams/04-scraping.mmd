@@ -1,0 +1,29 @@
+sequenceDiagram
+  autonumber
+  participant T as scheduler или админ
+  participant R as runner.run_parser
+  participant P as Парсер (BS4 / Scrapy / Selenium)
+  participant S as Сайт магазина
+  participant V as services.save_offer
+  participant DB as PostgreSQL
+  T->>R: run_all(включённые парсеры)
+  R->>DB: идёт ли уже сбор? (блокировка через БД)
+  R->>DB: ScrapingLog: status = running
+  R->>P: parser.run()
+  P->>S: GET страницы категорий (robots.txt, пауза, 3 повтора)
+  S-->>P: HTML
+  P-->>R: список ParsedOffer (очищены и проверены)
+  loop каждое предложение
+    R->>V: save_offer(offer, store)
+    V->>DB: SELECT … FOR UPDATE по (магазин, url)
+    alt новое предложение
+      V->>DB: товар по match_key или новый (не проверен)
+      V->>DB: INSERT StoreProduct и PriceHistory
+    else цена изменилась
+      V->>DB: UPDATE цены и INSERT PriceHistory
+    else цена та же
+      V->>DB: UPDATE даты обновления
+    end
+  end
+  R->>DB: ScrapingLog: success / partial / failed
+  T->>T: письма о снижении цен (после автосбора)

@@ -1,0 +1,31 @@
+flowchart LR
+  guest(["Гость"]):::actor
+  user(["Пользователь"]):::actor
+  admin(["Администратор"]):::actor
+  sched(["Планировщик<br/>scheduler"]):::system
+
+  subgraph site["BuildPrice Monitor"]
+    direction TB
+    uc1(["Искать и фильтровать каталог"])
+    uc2(["Сравнить цены магазинов<br/>и цену за кг / л"])
+    uc3(["Смотреть историю цены и график"])
+    uc4(["Смотреть аналитику"])
+    uc5(["Зарегистрироваться и войти"])
+    uc6(["Вести избранное"])
+    uc7(["Получать письма о снижении цены"])
+    uc8(["Собрать смету, скачать PDF"])
+    uc9(["Запустить сбор данных"])
+    uc10(["Собрать по ссылке"])
+    uc11(["Объединить одинаковые товары"])
+    uc12(["Смотреть журнал парсинга"])
+    uc13(["Ежедневный сбор 03:00"])
+  end
+
+  guest --- uc1 & uc2 & uc3 & uc4 & uc5
+  user --- uc6 & uc7 & uc8
+  admin --- uc9 & uc10 & uc11 & uc12
+  sched --- uc13 & uc7
+  user -. "всё, что гость" .-> guest
+  admin -. "всё, что пользователь" .-> user
+  classDef actor fill:#FFFFFF,stroke:#0B57D0,stroke-width:2px,color:#041E49
+  classDef system fill:#C2E7FF,stroke:#00639B,stroke-width:2px,color:#001D35
