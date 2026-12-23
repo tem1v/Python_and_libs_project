@@ -35,6 +35,12 @@ class Product(models.Model):
     )
     manufacturer = models.CharField("производитель", max_length=120, blank=True)
     unit = models.CharField("фасовка / единица", max_length=60, blank=True)
+    # packaging normalized to a base unit ("мешок 25 кг" -> 25, "kg"), filled on save;
+    # lets the DB sort products by price per kg / l / m² / pcs
+    pack_quantity = models.DecimalField(
+        "количество в базовых единицах", max_digits=12, decimal_places=3, null=True, blank=True, editable=False
+    )
+    pack_unit = models.CharField("базовая единица", max_length=5, blank=True, editable=False)
     specifications = models.JSONField("характеристики", default=dict, blank=True)
     # key used to match offers from different stores to this product
     match_key = models.CharField(max_length=400, unique=True, editable=False)
@@ -66,7 +72,18 @@ class Product(models.Model):
     def save(self, *args, **kwargs):
         if not self.match_key:
             self.match_key = self.build_match_key(self.name, self.manufacturer, self.unit)
+        self.pack_quantity, self.pack_unit = normalize_unit(self.unit)
+        if self.pack_quantity is not None and self.pack_quantity <= 0:
+            self.pack_quantity, self.pack_unit = None, ""
+        if kwargs.get("update_fields") is not None and "unit" in kwargs["update_fields"]:
+            kwargs["update_fields"] = {*kwargs["update_fields"], "pack_quantity", "pack_unit"}
         super().save(*args, **kwargs)
+
+    BASE_UNIT_LABELS = {"kg": "кг", "l": "л", "m2": "м²", "m3": "м³", "m": "м", "pcs": "шт"}
+
+    @property
+    def pack_unit_label(self) -> str:
+        return self.BASE_UNIT_LABELS.get(self.pack_unit, "")
 
     @property
     def unit_quantity(self):
