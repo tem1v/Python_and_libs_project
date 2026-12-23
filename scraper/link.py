@@ -32,6 +32,11 @@ KNOWN_STORES = {
         category_re=re.compile(r"^/catalog/[a-z0-9_-]+/?$"),
         product_re=re.compile(r"^/catalog/[a-z0-9_-]+/\d+/?$"),
     ),
+    "mirkrasok.ru": KnownStore(
+        "mirkrasok", "Мир Красок", "https://www.mirkrasok.ru",
+        category_re=re.compile(r"^/catalog/[a-z0-9_-]+(/[a-z0-9_-]+)*/?$"),
+        product_re=re.compile(r"^/product/[a-z0-9_-]+/(sku_\d+/)?$"),
+    ),
     "stroylandiya.ru": KnownStore(
         "stroylandia", "Стройландия", "https://stroylandiya.ru",
         category_re=re.compile(r"^/catalog/[a-z0-9_-]+(/[a-z0-9_-]+)*/?$"),

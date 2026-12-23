@@ -63,6 +63,7 @@ python manage.py run_scrapers --parser demo_bs4     # один парсер
 | `demo_selenium` | Selenium (headless Chrome) | `scraper/fixtures/demo_store_c.html` (JS-рендеринг) |
 | `maxidom` | requests + BeautifulSoup4 | **реальный** сайт maxidom.ru, категории из `MAXIDOM_CATEGORIES` |
 | `stroylandia` | Scrapy Spider (robots.txt соблюдается) | **реальный** сайт stroylandiya.ru, категории из `STROYLANDIA_CATEGORIES` |
+| `mirkrasok` | requests + BeautifulSoup4 | **реальный** сайт mirkrasok.ru (краски, грунты, шпаклёвки), категории из `MIRKRASOK_CATEGORIES` |
 
 Проверить на реальных сайтах: `python manage.py run_scrapers --parser maxidom --parser stroylandia`.
 
@@ -189,11 +190,29 @@ docs/        ТЗ, архитектура, схема БД
 
 ## Деплой
 
-* **Render** — `render.yaml` (Blueprint: web-сервис из Dockerfile + PostgreSQL).
-* **PythonAnywhere** — `pip install -r requirements.txt`, WSGI указывает на `config.wsgi`,
-  переменные окружения из `.env.example`, `python manage.py migrate && python manage.py collectstatic`.
+### Сервер с Docker (DigitalOcean, любой VPS)
 
-Перед деплоем проверьте актуальные ограничения бесплатного тарифа (Docker, PostgreSQL, фоновые процессы).
+```bash
+# на сервере (Ubuntu 24.04)
+apt-get update && apt-get install -y docker.io docker-compose-v2 git
+git clone https://github.com/tem1v/Python_and_libs_project.git buildprice && cd buildprice
+cp .env.example .env   # задать DJANGO_SECRET_KEY, пароли, DJANGO_ALLOWED_HOSTS, SITE_DOMAIN, SEED_DEMO=0
+docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+```
+
+`deploy/docker-compose.prod.yml` добавляет **Caddy** с автоматическим HTTPS (Let's Encrypt) для `SITE_DOMAIN`;
+снаружи открыты только 80/443, приложение и PostgreSQL слушают localhost, `DEBUG=0`, secure cookies.
+Без своего домена подойдёт `<ip-через-дефисы>.sslip.io`.
+
+**Проверка ограничений платформы (ТЗ, п. 10).** С зарубежного сервера (DigitalOcean, Франкфурт) Максидом и
+Мир Красок открываются, а Стройландия отвечает 503 «доступ ограничен владельцем» — её данные переносятся
+с локального сбора (`make backup` → `scripts/restore.sh` на сервере), автосбор там идёт по `maxidom,mirkrasok`.
+
+### Render / PythonAnywhere
+
+* **Render** — `render.yaml` (Blueprint: web-сервис из Dockerfile + PostgreSQL).
+* **PythonAnywhere** — без Docker и (на бесплатном тарифе) без доступа к сайтам магазинов и PostgreSQL:
+  `pip install -r requirements.txt`, WSGI на `config.wsgi`, SQLite, данные — снимком.
 
 ## Git
 
