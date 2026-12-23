@@ -149,6 +149,27 @@ A4 альбомная, перенос строк по колонкам, без �
 `delivery_days`. Расчёт в `estimate/services.py` использует только `Decimal` и `catalog/units.py`,
 поэтому не сравнивает напрямую несовместимые фасовки (кг против л).
 
+## Эксплуатация: мониторинг и резервные копии
+
+**Состояние сервиса** — `GET /healthz/` (JSON, 200 / 503): БД доступна, миграции применены,
+последний сбор данных и следующий автосбор. Его используют healthcheck в docker-compose, Render и CI.
+
+```bash
+make health                 # или: curl http://localhost:8000/healthz/
+```
+
+**Резервная копия PostgreSQL** (сжатый `pg_dump`, хранятся последние 14 копий в `backups/`, папка в `.gitignore`):
+
+```bash
+make backup                                   # scripts/backup.sh
+make restore                                  # самая свежая копия, с подтверждением
+make restore FILE=backups/buildprice_2026-12-23_13-01-02.sql.gz
+```
+
+При восстановлении контейнер `scheduler` останавливается, чтобы автосбор не писал в БД, затем применяются
+миграции и `scheduler` запускается снова. Ежедневную копию можно поставить в cron хоста:
+`0 4 * * * cd /path/to/project && scripts/backup.sh`.
+
 ## Структура
 
 ```
