@@ -1,0 +1,11 @@
+# HTTPS-прокси перед Django. Сертификат Let's Encrypt Caddy получает сам.
+# SITE_DOMAIN задаётся в .env, например 134-209-238-212.sslip.io
+{$SITE_DOMAIN} {
+	encode gzip
+	reverse_proxy web:8000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+	}
+}
