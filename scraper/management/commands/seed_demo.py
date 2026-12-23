@@ -1,6 +1,7 @@
 """Fill the DB with demo data: run demo parsers and backfill price history.
 
-The generated history is synthetic and only meant for demonstrating charts.
+The generated history is synthetic and only meant for demonstrating charts,
+so it is added ONLY to demo stores (parser key "demo_*"), never to real ones.
 """
 import random
 from datetime import timedelta
@@ -25,7 +26,8 @@ class Command(BaseCommand):
     def _backfill(self, days: int, rng: random.Random) -> int:
         now = timezone.now()
         created = 0
-        for sp in StoreProduct.objects.all():
+        # real stores must keep only real, scraped history
+        for sp in StoreProduct.objects.filter(store__parser_key__startswith="demo_"):
             if sp.history.count() > 1:
                 continue  # real history already exists
             price = float(sp.current_price)
