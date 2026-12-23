@@ -109,7 +109,7 @@ def find_similar(product: Product, limit: int = 6, threshold: float = 0.45) -> l
                 min_price=candidate.min_price,
                 stores=sorted({o.store.name for o in offers}),
                 price_per_unit=price_per_unit(candidate.min_price, c_qty),
-                base_unit=c_base if c_qty else "",
+                base_unit=Product.BASE_UNIT_LABELS.get(c_base, "") if c_qty else "",
             )
         )
     found.sort(key=lambda s: (-s.score, s.min_price))
