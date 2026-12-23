@@ -22,7 +22,14 @@ def _as_list(value):
 
 def _is_product(node) -> bool:
     types = _as_list(node.get("@type")) if isinstance(node, dict) else []
-    return any(str(t).lower().endswith("product") for t in types)
+    return any(str(t).lower() in ("product", "productgroup") or str(t).lower().endswith("/product") for t in types)
+
+
+def _value(el) -> str:
+    """Text of a microdata property: <meta content>, <link href> or the element's text."""
+    if el is None:
+        return ""
+    return (el.get("content") or el.get("href") or el.get_text(" ", strip=True) or "").strip()
 
 
 def _iter_jsonld(soup):
@@ -44,7 +51,11 @@ def _from_jsonld(soup) -> dict | None:
         if not _is_product(node):
             continue
         price, available = None, True
-        for offer in _as_list(node.get("offers")):
+        offers = _as_list(node.get("offers"))
+        for variant in _as_list(node.get("hasVariant")):  # ProductGroup: price lives in variants
+            if isinstance(variant, dict):
+                offers += _as_list(variant.get("offers"))
+        for offer in offers:
             if not isinstance(offer, dict):
                 continue
             price = offer.get("price") or offer.get("lowPrice")
@@ -63,15 +74,19 @@ def _from_microdata(soup) -> dict | None:
     price_el = soup.select_one('[itemprop="price"]')
     if not scope and not price_el:
         return None
+    # the product's own scope first: site menus also use itemprop="name"
     name_el = (scope.select_one('[itemprop="name"]') if scope else None) or soup.select_one('[itemprop="name"]')
-    brand_el = soup.select_one('[itemprop="brand"]')
-    availability = soup.select_one('[itemprop="availability"]')
-    avail_text = (availability.get("href") or availability.get("content") or "") if availability else ""
+    brand_el = (scope.select_one('[itemprop="brand"]') if scope else None) or soup.select_one('[itemprop="brand"]')
+    availability = (scope.select_one('[itemprop="availability"]') if scope else None) or soup.select_one(
+        '[itemprop="availability"]'
+    )
+    if scope is not None and scope.select_one('[itemprop="price"]') is not None:
+        price_el = scope.select_one('[itemprop="price"]')
     return {
-        "name": name_el.get_text(" ", strip=True) if name_el else None,
-        "price": (price_el.get("content") or price_el.get_text(strip=True)) if price_el else None,
-        "manufacturer": brand_el.get("content") or brand_el.get_text(" ", strip=True) if brand_el else "",
-        "in_stock": "outofstock" not in avail_text.lower(),
+        "name": _value(name_el) or None,
+        "price": _value(price_el) or None,
+        "manufacturer": _value(brand_el),
+        "in_stock": "outofstock" not in _value(availability).lower(),
     }
 
 
