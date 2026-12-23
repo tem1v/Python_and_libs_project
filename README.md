@@ -186,7 +186,7 @@ tests/       pytest + unittest
 docs/        ТЗ, архитектура, схема БД
 ```
 
-Подробнее: [docs/architecture.md](docs/architecture.md).
+Подробнее — архитектура, сценарии использования, диаграммы и скриншоты: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Деплой
 

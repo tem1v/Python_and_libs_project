@@ -1,0 +1,46 @@
+erDiagram
+  Category ||--o{ Product : "содержит"
+  Product ||--o{ StoreProduct : "предложения"
+  Store ||--o{ StoreProduct : "продаёт"
+  StoreProduct ||--o{ PriceHistory : "история"
+  Store ||--o{ ScrapingLog : "журнал"
+  User ||--o{ Favorite : "избранное"
+  Product ||--o{ Favorite : "в избранном"
+  User ||--o{ ShoppingList : "сметы"
+  ShoppingList ||--o{ ShoppingListItem : "позиции"
+  Product ||--o{ ShoppingListItem : "в смете"
+
+  Product {
+    varchar name
+    varchar unit "фасовка"
+    decimal pack_quantity "в кг / л / шт"
+    varchar match_key UK "ключ сопоставления"
+    bool is_verified
+  }
+  Store {
+    varchar name UK
+    varchar parser_key
+    decimal delivery_cost
+  }
+  StoreProduct {
+    varchar url "UNIQUE со store"
+    decimal current_price "CHECK больше 0"
+    datetime last_updated
+  }
+  PriceHistory {
+    decimal price "CHECK больше 0"
+    datetime recorded_at
+  }
+  Favorite {
+    decimal price_at_add
+    decimal last_notified_price
+  }
+  ScrapingLog {
+    varchar parser_key
+    varchar trigger "админ / расписание / команда"
+    varchar status
+    varchar source_url
+  }
+  ShoppingListItem {
+    decimal quantity "CHECK больше 0"
+  }

@@ -1,0 +1,20 @@
+flowchart LR
+  user(["Покупатель<br/>браузер"]):::actor
+  admin(["Администратор<br/>браузер"]):::actor
+  subgraph server["Сервер · Docker Compose"]
+    direction LR
+    caddy["<b>caddy</b><br/>HTTPS, Let's Encrypt<br/>порты 80 / 443"]
+    web["<b>web</b><br/>Django 4.2 + gunicorn<br/>страницы, админка, /healthz/"]
+    sched["<b>scheduler</b><br/>run_scheduler: автосбор 03:00<br/>письма о снижении цен (SMTP)"]
+    db[("<b>db</b><br/>PostgreSQL 16<br/>том pgdata")]
+  end
+  stores["Интернет-магазины<br/>Максидом · Мир Красок · Стройландия<br/>любая ссылка на товар"]:::ext
+  user -- HTTPS --> caddy
+  admin -- HTTPS --> caddy
+  caddy -- "HTTP :8000" --> web
+  web -- SQL --> db
+  sched -- SQL --> db
+  sched -- "HTTP, robots.txt" --> stores
+  web -- "сбор по ссылке, в фоне" --> stores
+  classDef actor fill:#FFFFFF,stroke:#0B57D0,stroke-width:2px,color:#041E49
+  classDef ext fill:#F0F4F9,stroke:#747775,stroke-dasharray:5 4,color:#191C20

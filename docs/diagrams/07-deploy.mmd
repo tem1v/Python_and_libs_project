@@ -1,0 +1,17 @@
+flowchart LR
+  dev["Разработчик<br/>своя ветка"] -- "git push" --> pr["Pull Request<br/>описание, ревью"]
+  pr -- "проверки" --> ci["GitHub Actions CI<br/>pytest на PostgreSQL<br/>docker compose + /healthz/"]
+  pr -- "merge" --> main["ветка main"]
+  main -- "git pull" --> srv
+  subgraph srv["Сервер DigitalOcean · Франкфурт"]
+    direction TB
+    fw["Cloud Firewall<br/>открыты 22, 80, 443"]
+    compose["docker compose<br/>-f docker-compose.yml<br/>-f deploy/docker-compose.prod.yml"]
+    env[".env на сервере<br/>секреты, DEBUG=0"]
+    bk["make backup<br/>pg_dump, 14 копий"]
+    fw --> compose
+    env --> compose
+    compose --> bk
+  end
+  le["Let's Encrypt"]:::ext -- "сертификат" --> srv
+  classDef ext fill:#F0F4F9,stroke:#747775,stroke-dasharray:5 4,color:#191C20
