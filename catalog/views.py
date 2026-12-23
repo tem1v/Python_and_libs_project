@@ -68,11 +68,13 @@ def product_list(request):
     sort = request.GET.get("sort", "name")
 
     if q:
-        # match_key is lower-cased in Python, so search is case-insensitive
-        # for Cyrillic even on SQLite (where LIKE only folds ASCII)
-        qs = qs.filter(
-            Q(name__icontains=q) | Q(manufacturer__icontains=q) | Q(match_key__contains=normalize_name(q))
-        )
+        # every word must match, in any order: «наливной пол forman» finds
+        # «пол наливной FORMAN 33». match_key is lower-cased in Python, so the
+        # search is case-insensitive for Cyrillic even on SQLite.
+        for word in normalize_name(q).split():
+            qs = qs.filter(
+                Q(name__icontains=word) | Q(manufacturer__icontains=word) | Q(match_key__contains=word)
+            )
     if category:
         qs = qs.filter(category__slug=category)
     if manufacturer:
@@ -125,7 +127,7 @@ def product_detail(request, pk):
     qty, base_unit = product.unit_quantity
     for offer in offers:
         offer.price_per_unit = stats.price_per_unit(offer.current_price, qty)
-        offer.base_unit = base_unit if qty is not None else ""
+        offer.base_unit = Product.BASE_UNIT_LABELS.get(base_unit, "") if qty is not None else ""
 
     try:
         days = max(1, min(int(request.GET.get("days", 30)), 3650))
@@ -153,7 +155,7 @@ def product_detail(request, pk):
             "history_chart": charts.price_history_chart(df),
             "stores_chart": charts.store_comparison_chart(offers),
             "is_favorite": is_favorite,
-            "base_unit": base_unit if qty is not None else "",
+            "base_unit": Product.BASE_UNIT_LABELS.get(base_unit, "") if qty is not None else "",
             "similar": find_similar(product),
         },
     )

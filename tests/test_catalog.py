@@ -63,3 +63,23 @@ def test_history_csv(client, offers):
 @pytest.mark.django_db
 def test_product_404(client):
     assert client.get(reverse("catalog:product_detail", args=[999])).status_code == 404
+
+
+@pytest.mark.django_db
+def test_search_by_words_in_any_order(client, category, stores):
+    from django.utils import timezone
+
+    a = Product.objects.create(name="Наливной пол FORMAN серый 33 20 кг", category=category, unit="20 кг")
+    b = Product.objects.create(name="пол наливной FORMAN 33 морозостойкий 20 кг", category=category, unit="20 кг")
+    Product.objects.create(name="Наливной пол VETONIT 4000", category=category, unit="20 кг")
+    for p, store in ((a, stores[0]), (b, stores[1])):
+        p.offers.create(store=store, url=f"{store.website}/{p.pk}", current_price=400, last_updated=timezone.now())
+    for query in ("forman 33", "наливной пол forman", "ПОЛ   Наливной Forman"):
+        found = set(client.get(reverse("catalog:product_list"), {"q": query}).context["products"])
+        assert found == {a, b}, query
+
+
+@pytest.mark.django_db
+def test_unit_price_label_in_russian(client, offers):
+    html = client.get(reverse("catalog:product_detail", args=[offers[0].product_id])).content.decode()
+    assert "₽/кг" in html and "₽/kg" not in html
