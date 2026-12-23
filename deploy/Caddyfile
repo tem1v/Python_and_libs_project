@@ -9,3 +9,9 @@
 		Referrer-Policy "same-origin"
 	}
 }
+
+# Заход по IP или чужому имени по http: сертификата на IP нет, поэтому
+# сразу отправляем на домен, а не на https://<ip> (там была бы ошибка TLS).
+http:// {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
