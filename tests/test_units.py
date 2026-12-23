@@ -19,6 +19,11 @@ class NormalizeUnitTests(unittest.TestCase):
     def test_square_meters(self):
         self.assertEqual(normalize_unit("упаковка 6 м2"), (Decimal("6"), "m2"))
 
+    def test_sheet_and_roll(self):
+        self.assertEqual(normalize_unit("1 лист"), (Decimal("1"), "pcs"))
+        self.assertEqual(normalize_unit("2 рулон"), (Decimal("2"), "pcs"))
+        self.assertEqual(normalize_unit("ведро 10 л"), (Decimal("10"), "l"))
+
     def test_word_only(self):
         self.assertEqual(normalize_unit("лист"), (Decimal("1"), "pcs"))
 
