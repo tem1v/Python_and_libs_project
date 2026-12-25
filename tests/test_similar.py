@@ -108,3 +108,26 @@ def test_product_page_shows_similar_and_staff_can_merge(client, staff, user, cat
     client.post(reverse("catalog:product_merge", args=[a.pk]), {"merge": [b.pk]})
     assert not Product.objects.filter(pk=b.pk).exists()
     assert a.offers.count() == 2
+
+
+def test_articles_do_not_block_similarity():
+    assert name_tokens("Ведро оцинкованное 9 л 39300-09") == {"оцинкованное"}
+    assert name_tokens("Ведро оцинкованное 9 л 1001468989") == {"оцинкованное"}
+    assert similarity("Ведро оцинкованное 9 л 39300-09", "Ведро оцинкованное 9 л 1001468989") == 1.0
+
+
+def test_morphological_forms_match():
+    a = "Ведро оцинкованное 9 л"
+    b = "Ведро из оцинкованной стали 9 л"
+    assert similarity(a, b) >= 0.34
+    assert similarity("Грунтовка Ceresit CT17 10 л", "Грунтовки Ceresit CT17 10 л") >= 0.5
+
+
+@pytest.mark.django_db
+def test_find_similar_when_packaging_defaults_to_one_piece(category, two_stores):
+    m, s = two_stores
+    # ProductPageParser / MaxidomParser set "1 шт" when packaging is absent in the name
+    a = make(category, m, "Ведро оцинкованное 9 л 39300-09", "1 шт", 350, "https://m.example/1")
+    b = make(category, s, "Ведро из оцинкованной стали 9 л", "9 л", 299, "https://s.example/1")
+    result = find_similar(a)
+    assert [r.product for r in result] == [b]
